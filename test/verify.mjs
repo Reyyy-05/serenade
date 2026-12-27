@@ -11,6 +11,8 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.jpeg': 'image/jpeg',
   '.webmanifest': 'application/manifest+json',
   '.xml': 'application/xml',
   '.txt': 'text/plain; charset=utf-8'
@@ -20,32 +22,29 @@ function runStaticChecks() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   const js = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  const svg = fs.readFileSync(path.join(ROOT, 'assets/banda-dusk-illustration.svg'), 'utf8');
   const design = fs.readFileSync(path.join(ROOT, 'DESIGN.md'), 'utf8');
-  const seoDoc = fs.readFileSync(path.join(ROOT, 'SEO_IG_STRATEGY.md'), 'utf8');
 
   for (const [name, content] of [
     ['index.html', html],
     ['styles.css', css],
     ['app.js', js],
-    ['banda-dusk-illustration.svg', svg],
-    ['DESIGN.md', design],
-    ['SEO_IG_STRATEGY.md', seoDoc]
+    ['DESIGN.md', design]
   ]) {
-    assert.ok(!content.includes('—'), `${name} must not contain em dash (—)`);
-    assert.ok(!content.includes('–'), `${name} must not contain en dash (–)`);
-    assert.ok(!content.includes(' -- '), `${name} must not contain spaced double hyphen ( -- )`);
+    assert.ok(!content.includes('—'), `${name} must not contain em dash`);
+    assert.ok(!content.includes('–'), `${name} must not contain en dash`);
+    assert.ok(!content.includes(' -- '), `${name} must not contain spaced double hyphen`);
   }
 
   assert.match(html, /^<!doctype html>/i);
   assert.match(html, /<meta charset="utf-8">/i);
-  assert.match(html, /<html lang="id">/);
+  assert.match(html, /<html lang="en">/);
+  assert.ok(!html.includes('lang-switch'), 'Single-language English mode should omit ID/EN switcher');
   assert.ok(!/user-scalable\s*=\s*no|maximum-scale\s*=\s*1/i.test(html), 'Zoom must stay enabled');
   assert.match(
     html,
-    /<img[^>]+src="assets\/banda-dusk-illustration\.svg"[^>]+width="760"[^>]+height="560"[^>]+fetchpriority="high"/
+    /<img[^>]+src="assets\/serenade-cup-3d\.webp"[^>]+width="680"[^>]+height="965"[^>]+fetchpriority="high"/
   );
-  assert.ok(!/<img[^>]+src="assets\/banda-dusk-illustration\.svg"[^>]+loading="lazy"/.test(html));
+  assert.ok(!/<img[^>]+src="assets\/serenade-cup-3d\.webp"[^>]+loading="lazy"/.test(html));
   assert.ok(
     !/<script\b(?![^>]*\bdefer\b)(?![^>]*type="application\/ld\+json")/i.test(html),
     'No blocking scripts in HTML'
@@ -72,6 +71,8 @@ function runStaticChecks() {
   const cafeNode = jsonLd['@graph'].find((item) => item['@type'] === 'CafeOrCoffeeShop');
   const faqNode = jsonLd['@graph'].find((item) => item['@type'] === 'FAQPage');
   assert.ok(cafeNode, 'CafeOrCoffeeShop node required in JSON-LD');
+  assert.equal(cafeNode.address.postalCode, '97593');
+  assert.equal(cafeNode.aggregateRating.ratingValue, '4.4');
   assert.ok(faqNode && faqNode.mainEntity.length === 4, 'FAQPage with 4 questions required in JSON-LD');
   assert.ok(cafeNode.sameAs.includes('https://www.instagram.com/official.serenade/'));
 
@@ -101,15 +102,17 @@ function runStaticChecks() {
   assert.ok(!/outline:\s*(none|0)\b/.test(css), 'Never strip focus outline without replacement');
 
   for (const requiredFile of [
+    'assets/serenade-cup-3d.webp',
     'robots.txt',
     'sitemap.xml',
     'manifest.webmanifest',
-    'DESIGN.md',
-    'SEO_IG_STRATEGY.md'
+    'DESIGN.md'
   ]) {
     assert.ok(fs.existsSync(path.join(ROOT, requiredFile)), `Missing ${requiredFile}`);
   }
-  JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.lang, 'en');
+  assert.equal(manifest.theme_color, '#0D0907');
 
   console.log('Static HTML/CSS/SEO/a11y assertions: PASS');
 }
@@ -143,7 +146,7 @@ async function runHttpServingChecks() {
       ['/', 'text/html'],
       ['/styles.css', 'text/css'],
       ['/app.js', 'text/javascript'],
-      ['/assets/banda-dusk-illustration.svg', 'image/svg+xml'],
+      ['/assets/serenade-cup-3d.webp', 'image/webp'],
       ['/robots.txt', 'text/plain'],
       ['/sitemap.xml', 'application/xml'],
       ['/manifest.webmanifest', 'application/manifest+json']
@@ -152,8 +155,8 @@ async function runHttpServingChecks() {
       const res = await fetch(`${url}${p}`);
       assert.equal(res.status, 200, `Expected 200 for ${p}`);
       assert.ok((res.headers.get('content-type') || '').includes(expectedType), `Wrong MIME for ${p}`);
-      const body = await res.text();
-      assert.ok(body.length > 0, `Empty response for ${p}`);
+      const buf = await res.arrayBuffer();
+      assert.ok(buf.byteLength > 0, `Empty response for ${p}`);
     }
     const missing = await fetch(`${url}/nonexistent-route`);
     assert.equal(missing.status, 404);
@@ -212,6 +215,10 @@ class MockElement extends EventTarget {
     delete this.attrs[name];
   }
 
+  getBoundingClientRect() {
+    return { left: 0, top: 0, width: 600, height: 400 };
+  }
+
   focus() {
     if (this._doc) this._doc.activeElement = this;
   }
@@ -236,7 +243,7 @@ async function runAppBehaviorTests() {
   const elementsById = new Map();
   const docTarget = new EventTarget();
   const mockDocument = {
-    documentElement: new MockElement('html', '', { lang: 'id' }),
+    documentElement: new MockElement('html', '', { lang: 'en' }),
     title: '',
     activeElement: null,
     addEventListener: docTarget.addEventListener.bind(docTarget),
@@ -249,8 +256,6 @@ async function runAppBehaviorTests() {
     const el = new MockElement(tag, id, attrs);
     el._doc = mockDocument;
     el.textContent = text;
-    if (attrs['data-i18n']) el.attrs['data-i18n'] = attrs['data-i18n'];
-    if (attrs['data-lang']) el.dataset.lang = attrs['data-lang'];
     if (attrs['data-category']) el.dataset.category = attrs['data-category'];
     if (attrs['data-cat']) el.dataset.cat = attrs['data-cat'];
     if (attrs['data-keywords']) el.dataset.keywords = attrs['data-keywords'];
@@ -258,48 +263,56 @@ async function runAppBehaviorTests() {
     return el;
   };
 
-  const menuToggle = makeEl('button', 'menu-toggle', { 'aria-expanded': 'false', 'data-i18n': 'mobile_menu_btn' }, 'Menu');
+  const menuToggle = makeEl('button', 'menu-toggle', { 'aria-expanded': 'false' }, 'Menu');
   const drawerLink = makeEl('a', '', { href: '#menu' }, 'Menu');
   const mobileNav = makeEl('div', 'mobile-nav', { hidden: true });
   mobileNav.querySelectorAll = (sel) => (sel === 'a' ? [drawerLink] : []);
 
-  const langId = makeEl('button', '', { 'data-lang': 'id', 'aria-pressed': 'true' }, 'ID');
-  const langEn = makeEl('button', '', { 'data-lang': 'en', 'aria-pressed': 'false' }, 'EN');
-  makeEl('p', 'wit-clock', {}, '');
+  const witClock = makeEl('p', 'wit-clock', {}, '');
   const navWitTime = makeEl('span', 'nav-wit-time', {}, '');
   makeEl('span', 'nav-open-dot', {}, '');
-  const heroTitle = makeEl('h1', '', { 'data-i18n': 'hero_title' }, 'Kopi yang hangat.');
+
+  const cupStage = makeEl('div', 'cup-stage', {});
+  const heroCupImg = makeEl('img', 'hero-cup-3d', {});
 
   const tickerBand = makeEl('section', 'ticker-band', {});
-  const marqueeToggle = makeEl('button', 'marquee-toggle', { 'aria-pressed': 'false', 'data-i18n': 'marquee_pause' }, 'Jeda Gerak');
+  const marqueeToggle = makeEl('button', 'marquee-toggle', { 'aria-pressed': 'false' }, 'Pause Motion');
 
-  const daySection = makeEl('section', 'malam', { 'data-phase': '0' });
+  const daySection = makeEl('section', 'evening', { 'data-phase': '0' });
   const chapterPanelWrap = makeEl('div', 'chapter-panel', { 'aria-labelledby': 'chapter-tab-0' });
   const chapterFill = makeEl('span', 'chapter-fill', {});
-  const chapterPrev = makeEl('button', 'chapter-prev', {}, 'Sebelumnya');
-  const chapterNext = makeEl('button', 'chapter-next', {}, 'Berikutnya');
+  const chapterPrev = makeEl('button', 'chapter-prev', {}, 'Previous');
+  const chapterNext = makeEl('button', 'chapter-next', {}, 'Next');
   const chapterTabs = [0, 1, 2, 3].map((i) =>
     makeEl('button', `chapter-tab-${i}`, { role: 'tab', 'aria-selected': String(i === 0) }, `${i}`)
   );
   const chapterPanels = [0, 1, 2, 3].map((i) => makeEl('article', '', { hidden: i !== 0 }, `Phase ${i}`));
 
-  const tabAll = makeEl('button', 'tab-all', { role: 'tab', 'aria-selected': 'true', 'data-category': 'all' }, 'Semua');
-  const tabCoffee = makeEl('button', 'tab-coffee', { role: 'tab', 'aria-selected': 'false', 'data-category': 'coffee' }, 'Kopi');
-  const tabBistro = makeEl('button', 'tab-bistro', { role: 'tab', 'aria-selected': 'false', 'data-category': 'bistro' }, 'Bistro');
-  const tabSnacks = makeEl('button', 'tab-snacks', { role: 'tab', 'aria-selected': 'false', 'data-category': 'snacks' }, 'Camilan');
-  const tabs = [tabAll, tabCoffee, tabBistro, tabSnacks];
+  const tabAll = makeEl('button', 'tab-all', { role: 'tab', 'aria-selected': 'true', 'data-category': 'all' }, 'All');
+  const tabCoffee = makeEl('button', 'tab-coffee', { role: 'tab', 'aria-selected': 'false', 'data-category': 'coffee' }, 'Coffee');
+  const tabNutmeg = makeEl('button', 'tab-nutmeg', { role: 'tab', 'aria-selected': 'false', 'data-category': 'nutmeg' }, 'Nutmeg & Tea');
+  const tabBistro = makeEl('button', 'tab-bistro', { role: 'tab', 'aria-selected': 'false', 'data-category': 'bistro' }, 'Bistro & Bites');
+  const tabs = [tabAll, tabCoffee, tabNutmeg, tabBistro];
 
   const menuPanel = makeEl('div', 'menu-panel', { 'aria-labelledby': 'tab-all' });
   const menuItems = [
-    makeEl('li', '', { 'data-cat': 'coffee', 'data-keywords': 'caffe latte kopi susu espresso' }, 'Caffe Latte'),
-    makeEl('li', '', { 'data-cat': 'coffee', 'data-keywords': 'espresso kopi hitam' }, 'Espresso'),
-    makeEl('li', '', { 'data-cat': 'bistro', 'data-keywords': 'spaghetti aglio e olio udang' }, 'Spaghetti Aglio e Olio'),
-    makeEl('li', '', { 'data-cat': 'bistro', 'data-keywords': 'ayam goreng sambal pedas' }, 'Ayam Goreng Sambal Pedas'),
-    makeEl('li', '', { 'data-cat': 'snacks', 'data-keywords': 'camilan ringan' }, 'Minuman Penyegar & Kudapan Malam')
+    makeEl('li', '', { 'data-cat': 'coffee', 'data-keywords': 'caffe latte espresso' }, 'Caffe Latte'),
+    makeEl('li', '', { 'data-cat': 'coffee', 'data-keywords': 'butterscotch coffee' }, 'Butterscotch Coffee'),
+    makeEl('li', '', { 'data-cat': 'coffee', 'data-keywords': 'kopi neira' }, 'Kopi Neira'),
+    makeEl('li', '', { 'data-cat': 'coffee', 'data-keywords': 'espresso black coffee' }, 'Espresso & Black Coffee'),
+    makeEl('li', '', { 'data-cat': 'nutmeg', 'data-keywords': 'nutmeg creamy pala' }, 'Nutmeg Creamy'),
+    makeEl('li', '', { 'data-cat': 'nutmeg', 'data-keywords': 'nutmeg float pala' }, 'Nutmeg Float'),
+    makeEl('li', '', { 'data-cat': 'nutmeg', 'data-keywords': 'matcha green tea' }, 'Matcha'),
+    makeEl('li', '', { 'data-cat': 'nutmeg', 'data-keywords': 'cinnamon tea' }, 'Cinnamon Tea'),
+    makeEl('li', '', { 'data-cat': 'bistro', 'data-keywords': 'spaghetti aglio e olio prawns' }, 'Spaghetti Aglio e Olio (Prawns)'),
+    makeEl('li', '', { 'data-cat': 'bistro', 'data-keywords': 'tuna fried rice nasi goreng' }, 'Tuna Fried Rice'),
+    makeEl('li', '', { 'data-cat': 'bistro', 'data-keywords': 'chicken sambal matah' }, 'Chicken Sambal Matah'),
+    makeEl('li', '', { 'data-cat': 'bistro', 'data-keywords': 'spicy sambal fried chicken' }, 'Spicy Sambal Fried Chicken'),
+    makeEl('li', '', { 'data-cat': 'bistro', 'data-keywords': 'cheese ball croquettes' }, 'Cheese Ball Croquettes')
   ];
   const menuSearch = makeEl('input', 'menu-search', {}, '');
   const menuEmpty = makeEl('div', 'menu-empty', { hidden: true }, '');
-  const menuResetBtn = makeEl('button', 'menu-reset-btn', {}, 'Tampilkan Semua Menu');
+  const menuResetBtn = makeEl('button', 'menu-reset-btn', {}, 'Show All Menu Items');
 
   const visitForm = makeEl('form', 'visit-form', {});
   const errorSummary = makeEl('div', 'error-summary', { hidden: true }, '');
@@ -310,12 +323,12 @@ async function runAppBehaviorTests() {
   const visitTime = makeEl('select', 'visit-time', {}, '');
   makeEl('p', 'visit-time-error', { hidden: true }, '');
   const visitNote = makeEl('textarea', 'visit-note', {}, '');
-  const formSubmitBtn = makeEl('button', 'form-submit-btn', {}, 'Susun Pesan');
+  const formSubmitBtn = makeEl('button', 'form-submit-btn', {}, 'Prepare Inquiry Message');
   const formLoading = makeEl('div', 'form-loading', { hidden: true }, '');
   const formResult = makeEl('div', 'form-result', { hidden: true }, '');
   const generatedMessage = makeEl('pre', 'generated-message', {}, '');
-  const sendWaBtn = makeEl('a', 'send-wa-btn', { href: 'https://wa.me/6282199687709' }, 'Kirim via WhatsApp');
-  const copyMsgBtn = makeEl('button', 'copy-msg-btn', {}, 'Salin Pesan');
+  const sendWaBtn = makeEl('a', 'send-wa-btn', { href: 'https://wa.me/6282199687709' }, 'Send via WhatsApp');
+  const copyMsgBtn = makeEl('button', 'copy-msg-btn', {}, 'Copy Message');
   const copyStatus = makeEl('p', 'copy-status', {}, '');
 
   for (const id of elementsById.keys()) {
@@ -323,12 +336,10 @@ async function runAppBehaviorTests() {
   }
 
   mockDocument.querySelectorAll = (sel) => {
-    if (sel === '.lang-btn') return [langId, langEn];
     if (sel === '.chapter-tab') return chapterTabs;
     if (sel === '.day__panel') return chapterPanels;
     if (sel === '.menu-tabs [role="tab"]') return tabs;
     if (sel === '#menu-list .menu-row') return menuItems;
-    if (sel === '[data-i18n]') return [menuToggle, heroTitle, marqueeToggle];
     return [];
   };
 
@@ -337,7 +348,11 @@ async function runAppBehaviorTests() {
 
   const sandbox = {
     document: mockDocument,
-    window: { matchMedia: () => ({ matches: false }) },
+    window: {
+      matchMedia: () => ({ matches: false }),
+      addEventListener: () => {},
+      scrollY: 0
+    },
     navigator: {
       clipboard: {
         writeText: async (txt) => {
@@ -352,6 +367,7 @@ async function runAppBehaviorTests() {
     String,
     Boolean,
     Array,
+    Math,
     encodeURIComponent,
     setTimeout,
     clearTimeout,
@@ -360,17 +376,30 @@ async function runAppBehaviorTests() {
 
   vm.runInNewContext(js, sandbox, { filename: 'app.js' });
 
-  // Live WIT clock populated in header
+  // Live WIT clock populated in English
   assert.ok(navWitTime.textContent.includes('WIT'));
+  assert.ok(witClock.textContent.includes('Banda Neira'));
+
+  // 3D cup stage pointer parallax updates transform cleanly
+  const moveEv = new Event('pointermove', { bubbles: true });
+  moveEv.pointerType = 'mouse';
+  moveEv.clientX = 450;
+  moveEv.clientY = 100;
+  cupStage.dispatchEvent(moveEv);
+  assert.ok(heroCupImg.style.transform.includes('rotateY'));
+  cupStage.dispatchEvent(new Event('pointerleave', { bubbles: true }));
+  assert.ok(heroCupImg.style.transform.includes('rotateY(0.00deg)'));
 
   // Mobile drawer open -> Escape closes + returns focus -> link click closes
   menuToggle.click();
   assert.equal(menuToggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(menuToggle.textContent, 'Close');
   assert.equal(mobileNav.hidden, false);
   const escEv = new Event('keydown', { bubbles: true });
   escEv.key = 'Escape';
   mockDocument.dispatchEvent(escEv);
   assert.equal(menuToggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(menuToggle.textContent, 'Menu');
   assert.equal(mobileNav.hidden, true);
   assert.equal(mockDocument.activeElement, menuToggle);
 
@@ -378,15 +407,17 @@ async function runAppBehaviorTests() {
   drawerLink.click();
   assert.equal(menuToggle.getAttribute('aria-expanded'), 'false');
 
-  // Marquee Pause/Play toggle (R-39)
+  // Marquee Pause/Play toggle
   marqueeToggle.click();
   assert.equal(marqueeToggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(marqueeToggle.textContent, 'Resume Motion');
   assert.equal(tickerBand.classList.contains('is-paused'), true);
   marqueeToggle.click();
   assert.equal(marqueeToggle.getAttribute('aria-pressed'), 'false');
+  assert.equal(marqueeToggle.textContent, 'Pause Motion');
   assert.equal(tickerBand.classList.contains('is-paused'), false);
 
-  // Evening 4-chapter timeline navigation (click, Next/Prev, ArrowRight)
+  // Evening 4-chapter timeline navigation
   chapterNext.click();
   assert.equal(daySection.getAttribute('data-phase'), '1');
   assert.equal(chapterPanels[1].hidden, false);
@@ -402,44 +433,43 @@ async function runAppBehaviorTests() {
   chapterPrev.click();
   assert.equal(daySection.getAttribute('data-phase'), '1');
 
-  // Language toggle EN <-> ID
-  langEn.click();
-  assert.equal(mockDocument.documentElement.lang, 'en');
-  assert.ok(heroTitle.innerHTML.includes('Warm <em>espresso.</em>'));
-  langId.click();
-  assert.equal(mockDocument.documentElement.lang, 'id');
-  assert.ok(heroTitle.innerHTML.includes('Kopi yang <em>hangat.</em>'));
-
-  // Menu tabs click + ArrowRight keyboard + search empty state + reset
+  // Menu tabs (13 items across All/Coffee/Nutmeg/Bistro) + ArrowRight + search + reset
   tabCoffee.click();
-  assert.equal(menuItems.filter((m) => !m.hidden).length, 2);
+  assert.equal(menuItems.filter((m) => !m.hidden).length, 4);
   const rightEv = new Event('keydown', { bubbles: true, cancelable: true });
   rightEv.key = 'ArrowRight';
   tabCoffee.dispatchEvent(rightEv);
-  assert.equal(tabBistro.getAttribute('aria-selected'), 'true');
-  assert.equal(menuPanel.getAttribute('aria-labelledby'), 'tab-bistro');
-  assert.equal(menuItems.filter((m) => !m.hidden).length, 2);
+  assert.equal(tabNutmeg.getAttribute('aria-selected'), 'true');
+  assert.equal(menuPanel.getAttribute('aria-labelledby'), 'tab-nutmeg');
+  assert.equal(menuItems.filter((m) => !m.hidden).length, 4);
+
+  tabBistro.click();
+  assert.equal(menuItems.filter((m) => !m.hidden).length, 5);
 
   tabAll.click();
+  menuSearch.value = 'nutmeg';
+  menuSearch.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(menuItems.filter((m) => !m.hidden).length, 2);
+
   menuSearch.value = 'zzzznonexistent';
   menuSearch.dispatchEvent(new Event('input', { bubbles: true }));
   assert.equal(menuItems.filter((m) => !m.hidden).length, 0);
   assert.equal(menuEmpty.hidden, false);
 
   menuResetBtn.click();
-  assert.equal(menuItems.filter((m) => !m.hidden).length, 5);
+  assert.equal(menuItems.filter((m) => !m.hidden).length, 13);
   assert.equal(menuEmpty.hidden, true);
 
-  // Form validation error state -> loading state -> result + WhatsApp link + clipboard success & error state
+  // Form validation -> loading -> result + WhatsApp href + clipboard success & error
   visitForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   assert.equal(errorSummary.hidden, false);
   assert.equal(visitorName.getAttribute('aria-invalid'), 'true');
   assert.equal(mockDocument.activeElement, visitorName);
 
-  visitorName.value = 'Raka';
-  partySize.value = '3';
+  visitorName.value = 'Maya';
+  partySize.value = '4';
   visitTime.value = '19:00 WIT';
-  visitNote.value = 'Meja luar';
+  visitNote.value = 'Nutmeg Creamy and Prawn Spaghetti';
   visitForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   assert.equal(formLoading.hidden, false);
   assert.equal(formSubmitBtn.getAttribute('aria-busy'), 'true');
@@ -447,20 +477,19 @@ async function runAppBehaviorTests() {
   await new Promise((r) => setTimeout(r, 220));
   assert.equal(formLoading.hidden, true);
   assert.equal(formResult.hidden, false);
-  assert.ok(generatedMessage.textContent.includes('Raka'));
-  assert.ok(generatedMessage.textContent.includes('19:00 WIT'));
-  assert.ok(generatedMessage.textContent.includes('@official.serenade'));
-  assert.ok(sendWaBtn.getAttribute('href').includes('Raka'));
+  assert.ok(generatedMessage.textContent.includes('Maya'));
+  assert.ok(generatedMessage.textContent.includes('Nutmeg Creamy'));
+  assert.ok(sendWaBtn.getAttribute('href').includes('Maya'));
 
   copyMsgBtn.click();
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(copiedText, generatedMessage.textContent);
-  assert.ok(copyStatus.textContent.includes('disalin'));
+  assert.ok(copyStatus.textContent.includes('Message copied'));
 
   clipboardFail = true;
   copyMsgBtn.click();
   await new Promise((r) => setTimeout(r, 20));
-  assert.ok(copyStatus.textContent.includes('memblokir'));
+  assert.ok(copyStatus.textContent.includes('Clipboard permission blocked'));
 
   console.log('Interactive DOM & app.js state checks: PASS');
 }

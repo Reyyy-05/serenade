@@ -1,10 +1,10 @@
 {
   "name": "Serenade Food & Beverage Banda Neira",
   "short_name": "Serenade Banda",
-  "description": "Kafe kopi espresso dan bistro sore-malam di Pulau Banda Neira (@official.serenade).",
+  "description": "Evening espresso bar, nutmeg signature drinks, and casual bistro on Banda Neira Island (@official.serenade).",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0D0907",
   "theme_color": "#0D0907",
-  "lang": "id"
+  "lang": "en"
 }
