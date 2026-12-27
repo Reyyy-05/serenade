@@ -281,6 +281,19 @@ label[for],
   overflow: hidden;
 }
 
+.cup-stage.is-webgl .cup-stage__cup {
+  display: none;
+}
+
+.cup-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
 .cup-stage__cup {
   position: absolute;
   top: 50%;

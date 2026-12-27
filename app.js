@@ -3,6 +3,25 @@
 
   const WA_NUMBER = '6282199687709';
   const INTRO_EVENT = 'serenade:intro';
+  const READY_EVENT = 'serenade:ready';
+  const TWO_PI = Math.PI * 2;
+
+  // Shared real-time 3D stage store (mirrors KVART stage/cup state for cup3d.js WebGL renderer)
+  const stageStore = {
+    INTRO_EVENT,
+    READY_EVENT,
+    intro: 0,
+    velocity: 0,
+    spin: 0,
+    ready: false,
+    webglActive: false,
+    light: { r: 1, g: 0.86, b: 0.7 },
+    cup: { x: 0, y: -0.06, s: 0.46, rx: 0.28, ry: -0.35, rz: -0.06, saucer: 0, steam: 1 },
+    spinCup(turns = 0.5) {
+      stageStore.spin += turns * TWO_PI;
+    }
+  };
+  window.__SERENADE_STAGE = stageStore;
 
   let activeCategory = 'all';
   let submitTimer = null;
@@ -92,9 +111,10 @@
     }
   }
 
-  // KVART-style wavy preloader SVG path & reveal sequence
+  // KVART-style wavy preloader SVG path & reveal sequence (waits for 3D GLB ready or safe timeout)
   function initPreloader() {
     if (!preloader) {
+      stageStore.intro = 1;
       if (typeof window.dispatchEvent === 'function') {
         window.dispatchEvent(new Event(INTRO_EVENT));
       }
@@ -113,6 +133,7 @@
     if (reduced || !hasGsap()) {
       if (preCount) preCount.textContent = '100';
       preloader.hidden = true;
+      stageStore.intro = 1;
       if (typeof window.dispatchEvent === 'function') {
         window.dispatchEvent(new Event(INTRO_EVENT));
       }
@@ -128,17 +149,17 @@
     renderProgress();
 
     const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    gsap.to(state, { p: 0.84, duration: 1.15, ease: 'power2.inOut', onUpdate: renderProgress });
+    gsap.to(state, { p: 0.84, duration: 1.4, ease: 'power2.inOut', onUpdate: renderProgress });
 
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
       const elapsed = ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt) / 1000;
-      const wait = Math.max(0, 0.75 - elapsed);
+      const wait = Math.max(0, 0.9 - elapsed);
       gsap
         .timeline({ delay: wait })
-        .to(state, { p: 1, duration: 0.42, ease: 'power2.out', onUpdate: renderProgress, overwrite: true })
+        .to(state, { p: 1, duration: 0.45, ease: 'power2.out', onUpdate: renderProgress, overwrite: true })
         .to('[data-pre-fade]', { y: -22, autoAlpha: 0, duration: 0.4, ease: 'power2.in', stagger: 0.05 }, '+=0.08')
         .add(() => {
           window.dispatchEvent(new Event(INTRO_EVENT));
@@ -149,19 +170,15 @@
         });
     };
 
-    const onReady = () => finish();
-    if (heroCupImg && heroCupImg.complete) {
-      onReady();
-    } else if (heroCupImg) {
-      heroCupImg.addEventListener('load', onReady, { once: true });
-      heroCupImg.addEventListener('error', onReady, { once: true });
+    if (stageStore.ready) {
+      finish();
     } else {
-      onReady();
+      window.addEventListener(READY_EVENT, finish, { once: true });
     }
-    setTimeout(finish, 2600);
+    setTimeout(finish, 3200);
   }
 
-  // Lenis smooth wheel scroll synced to GSAP ticker & ScrollTrigger
+  // Lenis smooth wheel scroll synced to GSAP ticker, ScrollTrigger, and 3D mug velocity
   function initSmoothScroll() {
     if (prefersReducedMotion() || !window.Lenis || !hasGsap()) return;
     const { gsap, ScrollTrigger, Lenis } = window;
@@ -172,7 +189,10 @@
       respectReducedMotion: true
     });
 
-    lenisInstance.on('scroll', ScrollTrigger.update);
+    lenisInstance.on('scroll', (e) => {
+      stageStore.velocity = e && typeof e.velocity === 'number' ? e.velocity : 0;
+      ScrollTrigger.update();
+    });
     gsap.ticker.add((time) => {
       lenisInstance.raf(time * 1000);
     });
@@ -190,7 +210,7 @@
     });
   }
 
-  // KVART scroll choreography: traveling 3D cup, pinned horizontal evening, reveals, footer rise
+  // KVART scroll choreography: real 3D WebGL mug poses + 2D fallback, pinned horizontal evening, reveals
   function initScrollChoreography() {
     if (!hasGsap()) return;
     const { gsap, ScrollTrigger, SplitText } = window;
@@ -198,14 +218,14 @@
     if (SplitText) plugins.push(SplitText);
     gsap.registerPlugin(...plugins);
 
-    const reduced = prefersReducedMotion();
-    if (reduced) return;
+    if (prefersReducedMotion()) return;
 
     // Intro reveal setup
     gsap.set('[data-hero-letter]', { y: 240 });
     gsap.set('[data-hero-fade]', { autoAlpha: 0, y: 18 });
     gsap.set('[data-nav]', { autoAlpha: 0, y: -14 });
     if (cupIntroEl) gsap.set(cupIntroEl, { y: 90, scale: 0.86, autoAlpha: 0 });
+    stageStore.intro = 0;
 
     const runIntro = () => {
       const tl = gsap.timeline();
@@ -214,7 +234,8 @@
         duration: 1.5,
         ease: 'expo.out',
         stagger: { each: 0.06, from: 'center' }
-      }, 0.04);
+      }, 0.04)
+        .to(stageStore, { intro: 1, duration: 2.6, ease: 'expo.out' }, 0.25);
       if (cupIntroEl) {
         tl.to(cupIntroEl, { y: 0, scale: 1, autoAlpha: 1, duration: 2.0, ease: 'expo.out' }, 0.22);
       }
@@ -224,38 +245,52 @@
 
     window.addEventListener(INTRO_EVENT, runIntro, { once: true });
 
-    // Keyframe poses for the single fixed 3D cup travelling through every section
-    const DESKTOP_POSES = {
-      hero:     { xPercent: -50, yPercent: -50, x: '0vw',   y: '-2vh',  scale: 1.02, rotateZ: -5,  rotateY: -10, rotateX: 6  },
-      manifest: { xPercent: -50, yPercent: -50, x: '29vw',  y: '2vh',   scale: 0.92, rotateZ: 12,  rotateY: 16,  rotateX: 10 },
-      day:      { xPercent: -50, yPercent: -50, x: '-23vw', y: '-2vh',  scale: 0.98, rotateZ: -8,  rotateY: -14, rotateX: 5  },
-      dayEnd:   { xPercent: -50, yPercent: -50, x: '-22vw', y: '0vh',   scale: 0.98, rotateZ: 7,   rotateY: 14,  rotateX: 7  },
-      menu:     { xPercent: -50, yPercent: -50, x: '34vw',  y: '-4vh',  scale: 0.86, rotateZ: 11,  rotateY: 15,  rotateX: 8  },
-      stmtIn:   { xPercent: -50, yPercent: -50, x: '68vw',  y: '14vh',  scale: 1.04, rotateZ: -20, rotateY: -18, rotateX: 4  },
-      stmtOut:  { xPercent: -50, yPercent: -50, x: '-68vw', y: '-14vh', scale: 1.04, rotateZ: 20,  rotateY: 18,  rotateX: 4  },
-      visit:    { xPercent: -50, yPercent: -50, x: '32vw',  y: '28vh',  scale: 0.72, rotateZ: -7,  rotateY: -10, rotateX: 6  },
-      footer:   { xPercent: -50, yPercent: -50, x: '0vw',   y: '6vh',   scale: 0.84, rotateZ: 0,   rotateY: 0,   rotateX: 8  }
+    // Exact KVART 3D WebGL mug keyframe poses (continuous 360-degree spin + travel across all sections)
+    const DESKTOP_3D = {
+      hero:     { x: 0,     y: -0.08, s: 0.46, rx: 0.28, ry: -0.35,             rz: -0.06, saucer: 0, steam: 1.0  },
+      manifest: { x: 0.58,  y: -0.02, s: 0.42, rx: 0.82, ry: TWO_PI + 0.45,     rz: 0.16,  saucer: 0, steam: 0.5  },
+      day:      { x: -0.48, y: -0.04, s: 0.46, rx: 0.26, ry: 2 * TWO_PI - 0.35, rz: -0.1,  saucer: 0, steam: 0.85 },
+      dayEnd:   { x: -0.46, y: -0.02, s: 0.46, rx: 0.34, ry: 3 * TWO_PI - 0.35, rz: 0.08,  saucer: 0, steam: 0.85 },
+      menu:     { x: 0.62,  y: -0.08, s: 0.42, rx: 0.4,  ry: 3.5 * TWO_PI + 0.5, rz: 0.14, saucer: 0, steam: 0.5  },
+      stmtIn:   { x: 1.15,  y: 0.16,  s: 0.44, rx: 0.2,  ry: 4 * TWO_PI,        rz: -0.38, saucer: 0, steam: 0.2  },
+      stmtOut:  { x: -1.15, y: -0.16, s: 0.44, rx: 0.2,  ry: 5.25 * TWO_PI,     rz: 0.38,  saucer: 0, steam: 0.2  },
+      visit:    { x: 0.6,   y: -0.06, s: 0.4,  rx: 0.3,  ry: 6 * TWO_PI - 0.35, rz: -0.08, saucer: 0, steam: 0.8  },
+      footer:   { x: 0,     y: 0.12,  s: 0.36, rx: 0.4,  ry: 7 * TWO_PI - 0.3,  rz: 0,     saucer: 1, steam: 1.0  }
     };
 
-    const MOBILE_POSES = {
-      hero:     { xPercent: -50, yPercent: -50, x: '0vw',   y: '12vh',  scale: 0.88, rotateZ: -4,  rotateY: -8,  rotateX: 5  },
-      manifest: { xPercent: -50, yPercent: -50, x: '34vw',  y: '34vh',  scale: 0.62, rotateZ: 10,  rotateY: 12,  rotateX: 6  },
-      day:      { xPercent: -50, yPercent: -50, x: '0vw',   y: '-16vh', scale: 0.78, rotateZ: -6,  rotateY: -10, rotateX: 5  },
-      dayEnd:   { xPercent: -50, yPercent: -50, x: '0vw',   y: '-16vh', scale: 0.78, rotateZ: 6,   rotateY: 10,  rotateX: 5  },
-      menu:     { xPercent: -50, yPercent: -50, x: '44vw',  y: '38vh',  scale: 0.52, rotateZ: 12,  rotateY: 12,  rotateX: 6  },
-      stmtIn:   { xPercent: -50, yPercent: -50, x: '78vw',  y: '18vh',  scale: 0.82, rotateZ: -16, rotateY: -12, rotateX: 4  },
-      stmtOut:  { xPercent: -50, yPercent: -50, x: '-78vw', y: '-18vh', scale: 0.82, rotateZ: 16,  rotateY: 12,  rotateX: 4  },
-      visit:    { xPercent: -50, yPercent: -50, x: '46vw',  y: '42vh',  scale: 0.5,  rotateZ: -6,  rotateY: -8,  rotateX: 4  },
-      footer:   { xPercent: -50, yPercent: -50, x: '0vw',   y: '0vh',   scale: 0.72, rotateZ: 0,   rotateY: 0,   rotateX: 6  }
+    const MOBILE_3D = {
+      hero:     { x: 0,     y: -0.06, s: 0.48, rx: 0.28, ry: -0.35,             rz: -0.06, saucer: 0, steam: 1.0 },
+      manifest: { x: 0.52,  y: 0.58,  s: 0.36, rx: 0.82, ry: TWO_PI + 0.45,     rz: 0.16,  saucer: 0, steam: 0.4 },
+      day:      { x: 0,     y: 0.28,  s: 0.5,  rx: 0.26, ry: 2 * TWO_PI - 0.35, rz: -0.1,  saucer: 0, steam: 0.8 },
+      dayEnd:   { x: 0,     y: 0.28,  s: 0.5,  rx: 0.34, ry: 3 * TWO_PI - 0.35, rz: 0.08,  saucer: 0, steam: 0.8 },
+      menu:     { x: 0.64,  y: 0.6,   s: 0.32, rx: 0.4,  ry: 3.5 * TWO_PI + 0.5, rz: 0.14, saucer: 0, steam: 0.4 },
+      stmtIn:   { x: 1.4,   y: 0.28,  s: 0.48, rx: 0.2,  ry: 4 * TWO_PI,        rz: -0.38, saucer: 0, steam: 0.2 },
+      stmtOut:  { x: -1.4,  y: -0.28, s: 0.48, rx: 0.2,  ry: 5.25 * TWO_PI,     rz: 0.38,  saucer: 0, steam: 0.2 },
+      visit:    { x: 0.58,  y: 0.58,  s: 0.34, rx: 0.3,  ry: 6 * TWO_PI - 0.35, rz: -0.08, saucer: 0, steam: 0.7 },
+      footer:   { x: 0,     y: 0.02,  s: 0.42, rx: 0.4,  ry: 7 * TWO_PI - 0.3,  rz: 0,     saucer: 1, steam: 1.0 }
     };
 
-    // 4 WCAG AA verified Banda Neira evening palettes for the pinned horizontal chapter track
+    // 2D fallback poses (used only if WebGL is unavailable)
+    const DESKTOP_2D = {
+      hero:     { xPercent: -50, yPercent: -50, x: '0vw',   y: '-2vh',  scale: 1.0,  rotateZ: -5  },
+      manifest: { xPercent: -50, yPercent: -50, x: '29vw',  y: '2vh',   scale: 0.9,  rotateZ: 12  },
+      day:      { xPercent: -50, yPercent: -50, x: '-23vw', y: '-2vh',  scale: 0.96, rotateZ: -8  },
+      dayEnd:   { xPercent: -50, yPercent: -50, x: '-22vw', y: '0vh',   scale: 0.96, rotateZ: 7   },
+      menu:     { xPercent: -50, yPercent: -50, x: '34vw',  y: '-4vh',  scale: 0.84, rotateZ: 11  },
+      stmtIn:   { xPercent: -50, yPercent: -50, x: '68vw',  y: '14vh',  scale: 1.0,  rotateZ: -20 },
+      stmtOut:  { xPercent: -50, yPercent: -50, x: '-68vw', y: '-14vh', scale: 1.0,  rotateZ: 20  },
+      visit:    { xPercent: -50, yPercent: -50, x: '32vw',  y: '28vh',  scale: 0.72, rotateZ: -7  },
+      footer:   { xPercent: -50, yPercent: -50, x: '0vw',   y: '6vh',   scale: 0.84, rotateZ: 0   }
+    };
+
+    // 4 WCAG AA verified Banda Neira evening palettes + dynamic 3D key light tint
     const PHASE_PALETTE = [
-      { bg: '#A4441D', fg: '#FFF0DF', navBg: 'rgba(164, 68, 29, 0.84)' },   // 17h Banda Dusk
-      { bg: '#EBDCC5', fg: '#1A110B', navBg: 'rgba(235, 220, 197, 0.88)' }, // 19h Warm Bistro Lantern
-      { bg: '#0B1A24', fg: '#E8DAC5', navBg: 'rgba(11, 26, 36, 0.86)' },    // 21h Deep Banda Sea Night
-      { bg: '#2A190F', fg: '#F0E2CD', navBg: 'rgba(42, 25, 15, 0.86)' }     // 22h Espresso Last Call
+      { bg: '#A4441D', fg: '#FFF0DF', navBg: 'rgba(164, 68, 29, 0.84)',   light: { r: 1.0,  g: 0.62, b: 0.38 } },
+      { bg: '#EBDCC5', fg: '#1A110B', navBg: 'rgba(235, 220, 197, 0.88)', light: { r: 1.0,  g: 0.97, b: 0.93 } },
+      { bg: '#0B1A24', fg: '#E8DAC5', navBg: 'rgba(11, 26, 36, 0.86)',    light: { r: 0.58, g: 0.68, b: 1.0  } },
+      { bg: '#2A190F', fg: '#F0E2CD', navBg: 'rgba(42, 25, 15, 0.86)',    light: { r: 1.0,  g: 0.78, b: 0.52 } }
     ];
+    const DEFAULT_LIGHT = { r: 1.0, g: 0.86, b: 0.7 };
 
     const mm = gsap.matchMedia();
     mm.add(
@@ -265,9 +300,10 @@
       },
       (context) => {
         const { desktop } = context.conditions;
-        const poses = desktop ? DESKTOP_POSES : MOBILE_POSES;
+        const poses3D = desktop ? DESKTOP_3D : MOBILE_3D;
 
-        if (cupEl) gsap.set(cupEl, poses.hero);
+        gsap.set(stageStore.cup, poses3D.hero);
+        if (cupEl) gsap.set(cupEl, DESKTOP_2D.hero);
 
         // 1. Pinned Horizontal Evening Section (KVART #dan)
         const dayEl = document.querySelector('[data-day]');
@@ -318,17 +354,26 @@
                 rootEl,
                 { '--nav-fg': PHASE_PALETTE[i].fg, '--nav-bg': PHASE_PALETTE[i].navBg, duration: 0.6, ease: 'none' },
                 i - 0.8
-              );
+              )
+              .to(stageStore.light, { ...PHASE_PALETTE[i].light, duration: 0.6, ease: 'none' }, i - 0.8);
           }
 
-          // Restore espresso nav colors when leaving #evening above or below
           ScrollTrigger.create({
             trigger: dayEl,
             start: 'top 64px',
             end: endPan,
-            onEnter: () => gsap.to(rootEl, { '--nav-fg': PHASE_PALETTE[0].fg, '--nav-bg': PHASE_PALETTE[0].navBg, duration: 0.3 }),
-            onLeave: () => gsap.to(rootEl, { '--nav-fg': '#EADCC7', '--nav-bg': 'rgba(13, 9, 7, 0.78)', duration: 0.35 }),
-            onLeaveBack: () => gsap.to(rootEl, { '--nav-fg': '#EADCC7', '--nav-bg': 'rgba(13, 9, 7, 0.78)', duration: 0.35 })
+            onEnter: () => {
+              gsap.to(rootEl, { '--nav-fg': PHASE_PALETTE[0].fg, '--nav-bg': PHASE_PALETTE[0].navBg, duration: 0.3 });
+              gsap.to(stageStore.light, { ...PHASE_PALETTE[0].light, duration: 0.4 });
+            },
+            onLeave: () => {
+              gsap.to(rootEl, { '--nav-fg': '#EADCC7', '--nav-bg': 'rgba(13, 9, 7, 0.78)', duration: 0.35 });
+              gsap.to(stageStore.light, { ...DEFAULT_LIGHT, duration: 0.4 });
+            },
+            onLeaveBack: () => {
+              gsap.to(rootEl, { '--nav-fg': '#EADCC7', '--nav-bg': 'rgba(13, 9, 7, 0.78)', duration: 0.35 });
+              gsap.to(stageStore.light, { ...DEFAULT_LIGHT, duration: 0.4 });
+            }
           });
 
           gsap.utils.toArray('[data-day-panel]').forEach((panel, idx) => {
@@ -388,39 +433,65 @@
           });
         }
 
-        // 2. Traveling 3D Cup Choreography (exact KVART segment transitions)
+        // 2. Traveling 3D WebGL Cup Choreography (exact KVART segment legs)
+        const leg3D = (fromPose, toPose, triggerSel, start, end, ease = 'power1.inOut') => {
+          const target = typeof triggerSel === 'string' ? document.querySelector(triggerSel) : triggerSel;
+          if (!target) return;
+          gsap.fromTo(
+            stageStore.cup,
+            { ...fromPose },
+            {
+              ...toPose,
+              ease,
+              immediateRender: false,
+              scrollTrigger: {
+                trigger: target,
+                start,
+                end,
+                scrub: true,
+                invalidateOnRefresh: true
+              }
+            }
+          );
+        };
+
+        leg3D(poses3D.hero, poses3D.manifest, '#story', 'top bottom', 'top 15%');
+        if (dayEl) {
+          leg3D(poses3D.manifest, poses3D.day, dayEl, 'top bottom', 'top top');
+          leg3D(poses3D.day, poses3D.dayEnd, dayEl, 'top top', endPan, 'none');
+        }
+        leg3D(poses3D.dayEnd, poses3D.menu, '#menu', 'top bottom', 'top 20%');
+        leg3D(poses3D.menu, poses3D.stmtIn, '[data-statement]', 'top bottom', 'top top');
+        leg3D(poses3D.stmtIn, poses3D.stmtOut, '[data-statement]', 'top top', 'bottom bottom', 'none');
+        leg3D(poses3D.stmtOut, poses3D.visit, '#visit', 'top bottom', 'top 15%');
+        leg3D(poses3D.visit, poses3D.footer, '[data-footer]', 'top bottom', 'bottom bottom');
+
+        // 2D fallback leg animations (only visible if WebGL fails to init)
         if (cupEl) {
-          const leg = (fromPose, toPose, triggerSel, start, end, ease = 'power1.inOut') => {
+          const leg2D = (fromP, toP, triggerSel, start, end, ease = 'power1.inOut') => {
             const target = typeof triggerSel === 'string' ? document.querySelector(triggerSel) : triggerSel;
             if (!target) return;
             gsap.fromTo(
               cupEl,
-              { ...fromPose },
+              { ...fromP },
               {
-                ...toPose,
+                ...toP,
                 ease,
                 immediateRender: false,
-                scrollTrigger: {
-                  trigger: target,
-                  start,
-                  end,
-                  scrub: true,
-                  invalidateOnRefresh: true
-                }
+                scrollTrigger: { trigger: target, start, end, scrub: true, invalidateOnRefresh: true }
               }
             );
           };
-
-          leg(poses.hero, poses.manifest, '#story', 'top bottom', 'top 15%');
+          leg2D(DESKTOP_2D.hero, DESKTOP_2D.manifest, '#story', 'top bottom', 'top 15%');
           if (dayEl) {
-            leg(poses.manifest, poses.day, dayEl, 'top bottom', 'top top');
-            leg(poses.day, poses.dayEnd, dayEl, 'top top', endPan, 'none');
+            leg2D(DESKTOP_2D.manifest, DESKTOP_2D.day, dayEl, 'top bottom', 'top top');
+            leg2D(DESKTOP_2D.day, DESKTOP_2D.dayEnd, dayEl, 'top top', endPan, 'none');
           }
-          leg(poses.dayEnd, poses.menu, '#menu', 'top bottom', 'top 20%');
-          leg(poses.menu, poses.stmtIn, '[data-statement]', 'top bottom', 'top top');
-          leg(poses.stmtIn, poses.stmtOut, '[data-statement]', 'top top', 'bottom bottom', 'none');
-          leg(poses.stmtOut, poses.visit, '#visit', 'top bottom', 'top 15%');
-          leg(poses.visit, poses.footer, '[data-footer]', 'top bottom', 'bottom bottom');
+          leg2D(DESKTOP_2D.dayEnd, DESKTOP_2D.menu, '#menu', 'top bottom', 'top 20%');
+          leg2D(DESKTOP_2D.menu, DESKTOP_2D.stmtIn, '[data-statement]', 'top bottom', 'top top');
+          leg2D(DESKTOP_2D.stmtIn, DESKTOP_2D.stmtOut, '[data-statement]', 'top top', 'bottom bottom', 'none');
+          leg2D(DESKTOP_2D.stmtOut, DESKTOP_2D.visit, '#visit', 'top bottom', 'top 15%');
+          leg2D(DESKTOP_2D.visit, DESKTOP_2D.footer, '[data-footer]', 'top bottom', 'bottom bottom');
         }
 
         // 3. Hero Parallax Scrub Out
@@ -566,7 +637,7 @@
     window.addEventListener(INTRO_EVENT, refresh, { once: true });
   }
 
-  // Subtle pointer tilt on cup & progressive trailing cursor ring (never hides OS cursor)
+  // Progressive trailing cursor ring + 2D fallback tilt (never hides OS cursor)
   function initPointerInteractions() {
     if (prefersReducedMotion()) return;
     const finePointer = Boolean(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -608,7 +679,7 @@
           window.requestAnimationFrame(tick);
         }
 
-        if (heroCupImg && window.innerWidth >= 768) {
+        if (heroCupImg && !stageStore.webglActive && window.innerWidth >= 768) {
           const nx = e.clientX / window.innerWidth - 0.5;
           const ny = e.clientY / window.innerHeight - 0.5;
           heroCupImg.style.transform = `rotateY(${(nx * 10).toFixed(2)}deg) rotateX(${(-ny * 8).toFixed(2)}deg)`;
@@ -680,7 +751,7 @@
     }
   }
 
-  function selectTab(targetTab) {
+  function selectTab(targetTab, triggerSpin = false) {
     if (!targetTab) return;
     activeCategory = targetTab.dataset.category || 'all';
     tabs.forEach((tab) => {
@@ -691,6 +762,7 @@
     if (menuPanel && targetTab.id) {
       menuPanel.setAttribute('aria-labelledby', targetTab.id);
     }
+    if (triggerSpin) stageStore.spinCup(0.5);
     filterMenu();
   }
 
@@ -794,7 +866,7 @@
   }
 
   tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('click', () => selectTab(tab, true));
     tab.addEventListener('keydown', (e) => {
       let nextIdx = -1;
       if (e.key === 'ArrowRight') nextIdx = (index + 1) % tabs.length;
@@ -803,7 +875,7 @@
       else if (e.key === 'End') nextIdx = tabs.length - 1;
       if (nextIdx >= 0) {
         e.preventDefault();
-        selectTab(tabs[nextIdx]);
+        selectTab(tabs[nextIdx], true);
         tabs[nextIdx].focus();
       }
     });
@@ -816,7 +888,7 @@
   if (menuResetBtn) {
     menuResetBtn.addEventListener('click', () => {
       if (menuSearch) menuSearch.value = '';
-      selectTab(tabs[0]);
+      selectTab(tabs[0], false);
       if (menuSearch) menuSearch.focus();
     });
   }

@@ -12,6 +12,7 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.glb': 'model/gltf-binary',
   '.jpeg': 'image/jpeg',
   '.webmanifest': 'application/manifest+json',
   '.xml': 'application/xml',
@@ -46,7 +47,7 @@ function runStaticChecks() {
   );
   assert.ok(!/<img[^>]+src="assets\/serenade-cup-3d\.webp"[^>]+loading="lazy"/.test(html));
   assert.ok(
-    !/<script\b(?![^>]*\bdefer\b)(?![^>]*type="application\/ld\+json")/i.test(html),
+    !/<script\b(?![^>]*\bdefer\b)(?![^>]*type="application\/ld\+json")(?![^>]*type="module")/i.test(html),
     'No blocking scripts in HTML'
   );
 
@@ -66,7 +67,8 @@ function runStaticChecks() {
     'vendor/gsap.min.js',
     'vendor/ScrollTrigger.min.js',
     'vendor/SplitText.min.js',
-    'vendor/lenis.min.js'
+    'vendor/lenis.min.js',
+    'cup3d.js'
   ]) {
     assert.ok(html.includes(hook), `Missing KVART scroll hook ${hook}`);
   }
@@ -123,7 +125,12 @@ function runStaticChecks() {
   assert.ok(!/outline:\s*(none|0)\b/.test(css), 'Never strip focus outline without replacement');
 
   for (const requiredFile of [
+    'assets/serenade-mug.glb',
     'assets/serenade-cup-3d.webp',
+    'cup3d.js',
+    'vendor/three.module.min.js',
+    'vendor/GLTFLoader.js',
+    'vendor/BufferGeometryUtils.js',
     'vendor/gsap.min.js',
     'vendor/ScrollTrigger.min.js',
     'vendor/SplitText.min.js',
@@ -135,6 +142,8 @@ function runStaticChecks() {
   ]) {
     assert.ok(fs.existsSync(path.join(ROOT, requiredFile)), `Missing ${requiredFile}`);
   }
+  const glbHead = fs.readFileSync(path.join(ROOT, 'assets/serenade-mug.glb')).subarray(0, 4).toString('ascii');
+  assert.equal(glbHead, 'glTF', 'serenade-mug.glb must have valid glTF binary header');
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
   assert.equal(manifest.lang, 'en');
   assert.equal(manifest.theme_color, '#0D0907');
@@ -171,10 +180,15 @@ async function runHttpServingChecks() {
       ['/', 'text/html'],
       ['/styles.css', 'text/css'],
       ['/app.js', 'text/javascript'],
+      ['/cup3d.js', 'text/javascript'],
+      ['/vendor/three.module.min.js', 'text/javascript'],
+      ['/vendor/GLTFLoader.js', 'text/javascript'],
+      ['/vendor/BufferGeometryUtils.js', 'text/javascript'],
       ['/vendor/gsap.min.js', 'text/javascript'],
       ['/vendor/ScrollTrigger.min.js', 'text/javascript'],
       ['/vendor/SplitText.min.js', 'text/javascript'],
       ['/vendor/lenis.min.js', 'text/javascript'],
+      ['/assets/serenade-mug.glb', 'model/gltf-binary'],
       ['/assets/serenade-cup-3d.webp', 'image/webp'],
       ['/robots.txt', 'text/plain'],
       ['/sitemap.xml', 'application/xml'],
@@ -463,9 +477,11 @@ async function runAppBehaviorTests() {
   assert.equal(marqueeToggle.textContent, 'Pause Motion');
   assert.equal(tickerBand.classList.contains('is-paused'), false);
 
-  // Menu tabs (13 items) + ArrowRight + search + reset
+  // Menu tabs (13 items) + ArrowRight + search + reset + 3D mug spin trigger
+  const spinBefore = mockWindow.__SERENADE_STAGE.spin;
   tabCoffee.click();
   assert.equal(menuItems.filter((m) => !m.hidden).length, 4);
+  assert.ok(mockWindow.__SERENADE_STAGE.spin > spinBefore, 'Switching menu tabs should spin 3D mug');
   const rightEv = new Event('keydown', { bubbles: true, cancelable: true });
   rightEv.key = 'ArrowRight';
   tabCoffee.dispatchEvent(rightEv);
