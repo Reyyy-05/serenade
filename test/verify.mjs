@@ -50,6 +50,27 @@ function runStaticChecks() {
     'No blocking scripts in HTML'
   );
 
+  // Verify KVART scroll choreography hooks exist in markup
+  for (const hook of [
+    'id="preloader"',
+    'class="cup-stage"',
+    'data-hero-letter',
+    'data-words',
+    'data-day',
+    'data-day-track',
+    'data-day-panel',
+    'data-day-fill',
+    'data-statement',
+    'data-statement-text',
+    'data-footer-letter',
+    'vendor/gsap.min.js',
+    'vendor/ScrollTrigger.min.js',
+    'vendor/SplitText.min.js',
+    'vendor/lenis.min.js'
+  ]) {
+    assert.ok(html.includes(hook), `Missing KVART scroll hook ${hook}`);
+  }
+
   for (const landmark of ['<header', '<nav', '<main', '<footer']) {
     assert.ok(html.includes(landmark), `Missing semantic landmark ${landmark}`);
   }
@@ -103,6 +124,10 @@ function runStaticChecks() {
 
   for (const requiredFile of [
     'assets/serenade-cup-3d.webp',
+    'vendor/gsap.min.js',
+    'vendor/ScrollTrigger.min.js',
+    'vendor/SplitText.min.js',
+    'vendor/lenis.min.js',
     'robots.txt',
     'sitemap.xml',
     'manifest.webmanifest',
@@ -146,6 +171,10 @@ async function runHttpServingChecks() {
       ['/', 'text/html'],
       ['/styles.css', 'text/css'],
       ['/app.js', 'text/javascript'],
+      ['/vendor/gsap.min.js', 'text/javascript'],
+      ['/vendor/ScrollTrigger.min.js', 'text/javascript'],
+      ['/vendor/SplitText.min.js', 'text/javascript'],
+      ['/vendor/lenis.min.js', 'text/javascript'],
       ['/assets/serenade-cup-3d.webp', 'image/webp'],
       ['/robots.txt', 'text/plain'],
       ['/sitemap.xml', 'application/xml'],
@@ -169,6 +198,12 @@ async function runHttpServingChecks() {
 class MockClassList {
   constructor() {
     this.set = new Set();
+  }
+  add(...names) {
+    names.forEach((n) => this.set.add(n));
+  }
+  remove(...names) {
+    names.forEach((n) => this.set.delete(n));
   }
   contains(name) {
     return this.set.has(name);
@@ -199,6 +234,7 @@ class MockElement extends EventTarget {
     this.placeholder = '';
     this.tabIndex = 0;
     this.style = {};
+    this.complete = true;
     this.classList = new MockClassList();
     this._doc = null;
   }
@@ -242,13 +278,16 @@ async function runAppBehaviorTests() {
 
   const elementsById = new Map();
   const docTarget = new EventTarget();
+  const winTarget = new EventTarget();
   const mockDocument = {
     documentElement: new MockElement('html', '', { lang: 'en' }),
+    body: new MockElement('body', '', {}),
     title: '',
     activeElement: null,
     addEventListener: docTarget.addEventListener.bind(docTarget),
     dispatchEvent: docTarget.dispatchEvent.bind(docTarget),
     getElementById: (id) => elementsById.get(id) || null,
+    querySelector: () => null,
     querySelectorAll: () => []
   };
 
@@ -263,30 +302,26 @@ async function runAppBehaviorTests() {
     return el;
   };
 
+  const preloader = makeEl('div', 'preloader', {});
+  const preCount = makeEl('span', 'pre-count', {}, '000');
+  makeEl('g', 'pre-level', {});
+  const preWave = makeEl('path', 'pre-wave', {});
+
   const menuToggle = makeEl('button', 'menu-toggle', { 'aria-expanded': 'false' }, 'Menu');
   const drawerLink = makeEl('a', '', { href: '#menu' }, 'Menu');
   const mobileNav = makeEl('div', 'mobile-nav', { hidden: true });
   mobileNav.querySelectorAll = (sel) => (sel === 'a' ? [drawerLink] : []);
 
-  const witClock = makeEl('p', 'wit-clock', {}, '');
+  const witClock = makeEl('span', 'wit-clock', {}, '');
   const navWitTime = makeEl('span', 'nav-wit-time', {}, '');
   makeEl('span', 'nav-open-dot', {}, '');
 
-  const cupStage = makeEl('div', 'cup-stage', {});
+  makeEl('div', 'cup', {});
+  makeEl('div', 'cup-intro', {});
   const heroCupImg = makeEl('img', 'hero-cup-3d', {});
 
   const tickerBand = makeEl('section', 'ticker-band', {});
   const marqueeToggle = makeEl('button', 'marquee-toggle', { 'aria-pressed': 'false' }, 'Pause Motion');
-
-  const daySection = makeEl('section', 'evening', { 'data-phase': '0' });
-  const chapterPanelWrap = makeEl('div', 'chapter-panel', { 'aria-labelledby': 'chapter-tab-0' });
-  const chapterFill = makeEl('span', 'chapter-fill', {});
-  const chapterPrev = makeEl('button', 'chapter-prev', {}, 'Previous');
-  const chapterNext = makeEl('button', 'chapter-next', {}, 'Next');
-  const chapterTabs = [0, 1, 2, 3].map((i) =>
-    makeEl('button', `chapter-tab-${i}`, { role: 'tab', 'aria-selected': String(i === 0) }, `${i}`)
-  );
-  const chapterPanels = [0, 1, 2, 3].map((i) => makeEl('article', '', { hidden: i !== 0 }, `Phase ${i}`));
 
   const tabAll = makeEl('button', 'tab-all', { role: 'tab', 'aria-selected': 'true', 'data-category': 'all' }, 'All');
   const tabCoffee = makeEl('button', 'tab-coffee', { role: 'tab', 'aria-selected': 'false', 'data-category': 'coffee' }, 'Coffee');
@@ -336,8 +371,6 @@ async function runAppBehaviorTests() {
   }
 
   mockDocument.querySelectorAll = (sel) => {
-    if (sel === '.chapter-tab') return chapterTabs;
-    if (sel === '.day__panel') return chapterPanels;
     if (sel === '.menu-tabs [role="tab"]') return tabs;
     if (sel === '#menu-list .menu-row') return menuItems;
     return [];
@@ -346,13 +379,21 @@ async function runAppBehaviorTests() {
   let copiedText = '';
   let clipboardFail = false;
 
+  const mockWindow = {
+    innerWidth: 1280,
+    innerHeight: 800,
+    matchMedia: (q) => ({ matches: q.includes('pointer: fine') }),
+    addEventListener: winTarget.addEventListener.bind(winTarget),
+    dispatchEvent: winTarget.dispatchEvent.bind(winTarget),
+    requestAnimationFrame: (cb) => {
+      cb();
+      return 1;
+    }
+  };
+
   const sandbox = {
     document: mockDocument,
-    window: {
-      matchMedia: () => ({ matches: false }),
-      addEventListener: () => {},
-      scrollY: 0
-    },
+    window: mockWindow,
     navigator: {
       clipboard: {
         writeText: async (txt) => {
@@ -361,6 +402,7 @@ async function runAppBehaviorTests() {
         }
       }
     },
+    Event,
     Intl,
     Date,
     Number,
@@ -376,19 +418,23 @@ async function runAppBehaviorTests() {
 
   vm.runInNewContext(js, sandbox, { filename: 'app.js' });
 
+  // Preloader generates wave path & gracefully hides without GSAP
+  assert.ok((preWave.getAttribute('d') || '').startsWith('M0 0 Q'));
+  assert.equal(preCount.textContent, '100');
+  assert.equal(preloader.hidden, true);
+
   // Live WIT clock populated in English
   assert.ok(navWitTime.textContent.includes('WIT'));
   assert.ok(witClock.textContent.includes('Banda Neira'));
 
-  // 3D cup stage pointer parallax updates transform cleanly
+  // Pointer tilt updates cup image cleanly
   const moveEv = new Event('pointermove', { bubbles: true });
   moveEv.pointerType = 'mouse';
-  moveEv.clientX = 450;
-  moveEv.clientY = 100;
-  cupStage.dispatchEvent(moveEv);
+  moveEv.clientX = 960;
+  moveEv.clientY = 200;
+  mockWindow.dispatchEvent(moveEv);
   assert.ok(heroCupImg.style.transform.includes('rotateY'));
-  cupStage.dispatchEvent(new Event('pointerleave', { bubbles: true }));
-  assert.ok(heroCupImg.style.transform.includes('rotateY(0.00deg)'));
+  assert.equal(mockDocument.body.classList.contains('cursor-visible'), true);
 
   // Mobile drawer open -> Escape closes + returns focus -> link click closes
   menuToggle.click();
@@ -417,23 +463,7 @@ async function runAppBehaviorTests() {
   assert.equal(marqueeToggle.textContent, 'Pause Motion');
   assert.equal(tickerBand.classList.contains('is-paused'), false);
 
-  // Evening 4-chapter timeline navigation
-  chapterNext.click();
-  assert.equal(daySection.getAttribute('data-phase'), '1');
-  assert.equal(chapterPanels[1].hidden, false);
-  assert.equal(chapterPanels[0].hidden, true);
-  assert.equal(chapterFill.style.width, '50%');
-
-  const chRightEv = new Event('keydown', { bubbles: true, cancelable: true });
-  chRightEv.key = 'ArrowRight';
-  chapterTabs[1].dispatchEvent(chRightEv);
-  assert.equal(daySection.getAttribute('data-phase'), '2');
-  assert.equal(chapterPanelWrap.getAttribute('aria-labelledby'), 'chapter-tab-2');
-
-  chapterPrev.click();
-  assert.equal(daySection.getAttribute('data-phase'), '1');
-
-  // Menu tabs (13 items across All/Coffee/Nutmeg/Bistro) + ArrowRight + search + reset
+  // Menu tabs (13 items) + ArrowRight + search + reset
   tabCoffee.click();
   assert.equal(menuItems.filter((m) => !m.hidden).length, 4);
   const rightEv = new Event('keydown', { bubbles: true, cancelable: true });

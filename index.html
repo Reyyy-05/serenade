@@ -38,6 +38,10 @@
   </noscript>
 
   <link rel="stylesheet" href="styles.css">
+  <script src="vendor/gsap.min.js" defer></script>
+  <script src="vendor/ScrollTrigger.min.js" defer></script>
+  <script src="vendor/SplitText.min.js" defer></script>
+  <script src="vendor/lenis.min.js" defer></script>
   <script src="app.js" defer></script>
 
   <script type="application/ld+json">
@@ -142,6 +146,26 @@
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
+  <div class="preloader" id="preloader" role="status" aria-label="Loading Serenade">
+    <div class="preloader__logo" data-pre-fade>
+      <svg viewBox="0 0 1000 200" aria-hidden="true">
+        <defs>
+          <mask id="pre-mask" maskUnits="userSpaceOnUse" x="0" y="-60" width="1000" height="320">
+            <g id="pre-level" transform="translate(0 200)">
+              <path id="pre-wave" class="preloader__wave" d="M0 0 H1200 V300 H0 Z" fill="#fff"></path>
+            </g>
+          </mask>
+        </defs>
+        <text class="preloader__ghost" x="500" y="170" text-anchor="middle" textLength="980" lengthAdjust="spacingAndGlyphs">SERENADE</text>
+        <text class="preloader__fill" x="500" y="170" text-anchor="middle" textLength="980" lengthAdjust="spacingAndGlyphs" mask="url(#pre-mask)">SERENADE</text>
+      </svg>
+    </div>
+    <div class="preloader__meta">
+      <span class="label" data-pre-fade>Banda Neira · 4°31'S 129°54'E</span>
+      <span class="preloader__count" data-pre-fade><span id="pre-count">000</span><span class="label">%</span></span>
+    </div>
+  </div>
+
   <header class="nav" data-nav="true">
     <div class="nav__inner">
       <a href="#home" class="nav__logo" aria-label="Serenade Banda Neira, back to top">
@@ -161,7 +185,7 @@
           <a href="#evening" class="nav__link"><span class="roll" data-text="Evening"><span>Evening</span></span></a>
           <a href="#menu" class="nav__link"><span class="roll" data-text="Menu"><span>Menu</span></span></a>
           <a href="#faq" class="nav__link"><span class="roll" data-text="FAQ"><span>FAQ</span></span></a>
-          <a href="#visit" class="nav__cta"><span class="roll" data-text="Drop By"><span>Drop By</span></span></a>
+          <a href="#visit" class="nav__cta" data-magnetic="true"><span class="roll" data-text="Drop By"><span>Drop By</span></span></a>
         </nav>
 
         <button
@@ -186,74 +210,48 @@
     </div>
   </header>
 
+  <!-- Fixed cup stage: one cup travels through every section, driven by scroll (KVART cup-stage) -->
+  <div class="cup-stage" aria-hidden="true">
+    <div class="cup-stage__cup" id="cup">
+      <div class="cup-stage__intro" id="cup-intro">
+        <img
+          id="hero-cup-3d"
+          class="cup-stage__img"
+          src="assets/serenade-cup-3d.webp"
+          width="680"
+          height="965"
+          fetchpriority="high"
+          decoding="async"
+          alt=""
+        >
+      </div>
+    </div>
+  </div>
+
   <main id="main-content" tabindex="-1">
-    <!-- HERO (KVART 3D CUP CENTERPIECE STAGE) -->
+    <!-- HERO -->
     <section id="home" class="hero" data-hero="true">
       <div class="hero__glow" aria-hidden="true"></div>
 
       <div class="hero__top">
-        <span class="label">(Cafe &amp; Bistro)</span>
-        <span class="label hero__top-center">Banda Neira · Daily 17:00 - 23:00 WIT · Last Order 22:00</span>
-        <span class="label">4°31'S 129°54'E</span>
+        <span class="label" data-hero-fade>(Cafe &amp; Bistro)</span>
+        <span class="label hero__top-center" id="wit-clock" aria-live="polite" data-hero-fade>Banda Neira · Daily 17:00 - 23:00 WIT</span>
+        <span class="label" data-hero-fade>4°31'S 129°54'E</span>
       </div>
 
-      <div class="hero__stage">
-        <div class="hero__centerpiece" id="cup-stage">
-          <div class="hero__brand-display" aria-hidden="true">
-            <span class="hero__wordmark">SERENADE</span>
-          </div>
+      <h1 class="sr-only">Serenade Food &amp; Beverage, evening espresso cafe and bistro in Banda Neira</h1>
 
-          <figure class="hero__cup-wrap">
-            <img
-              id="hero-cup-3d"
-              class="hero__cup-img"
-              src="assets/serenade-cup-3d.webp"
-              width="680"
-              height="965"
-              fetchpriority="high"
-              decoding="sync"
-              alt="3D Serenade Banda Naira takeaway coffee cup with island cafe artwork, roasted coffee beans, and Banda nutmeg"
-            >
-            <figcaption class="sr-only">3D Serenade Banda Naira signature cup paired with roasted espresso beans and Maluku nutmeg.</figcaption>
-          </figure>
-        </div>
-
-        <div class="hero__editorial">
-          <div class="hero__headline-col">
-            <h1 class="hero__title">
-              Warm <em>espresso.</em><br>Slow <em>evenings</em> in Banda Neira.
-            </h1>
-            <p class="hero__status label" id="wit-clock" aria-live="polite">Banda Neira local time (WIT): checking...</p>
-          </div>
-
-          <div class="hero__copy-col">
-            <p class="hero__lead">
-              Women-owned evening espresso bar and casual bistro in Dwi Warna, Banda Neira. Pulled coffee, signature island nutmeg drinks, and hot dinner plates from 17:00 to 23:00 WIT.
-            </p>
-            <div class="hero__actions">
-              <a href="#menu" class="btn btn-crema">Explore Menu</a>
-              <a
-                href="https://www.instagram.com/official.serenade/"
-                target="_blank"
-                rel="noopener noreferrer me"
-                class="btn btn-ghost"
-              >Instagram @official.serenade</a>
-            </div>
-          </div>
-        </div>
+      <div class="hero__logo-wrap" data-hero-logo>
+        <p class="hero__logo" aria-hidden="true"><span class="mask"><span class="mask__in" data-hero-letter>S</span></span><span class="mask"><span class="mask__in" data-hero-letter>E</span></span><span class="mask"><span class="mask__in" data-hero-letter>R</span></span><span class="mask"><span class="mask__in" data-hero-letter>E</span></span><span class="mask"><span class="mask__in" data-hero-letter>N</span></span><span class="mask"><span class="mask__in" data-hero-letter>A</span></span><span class="mask"><span class="mask__in" data-hero-letter>D</span></span><span class="mask"><span class="mask__in" data-hero-letter>E</span></span></p>
       </div>
 
       <div class="hero__bottom">
-        <p class="hero__tagline">
-          Espresso &amp; <em>Nutmeg</em> Bistro<br>IDR 20,000 - 25,000 · 4.4/5 Maps
-        </p>
-        <a href="#story" class="hero__scroll" aria-label="Scroll to Serenade Manifesto">
+        <p class="hero__tagline" data-hero-fade>Warm <em>espresso.</em><br>Slow <em>evenings.</em></p>
+        <a href="#story" class="hero__scroll" aria-label="Scroll to Serenade Manifesto" data-hero-fade>
           <span class="label">Scroll</span>
           <span class="hero__scroll-line" aria-hidden="true"></span>
         </a>
-        <p class="hero__note label">
-          RT.02 Dwi Warna, Banda Neira<br>5 - 10 min walk from Harbor
-        </p>
+        <p class="hero__note label" data-hero-fade>Your island table<br>in Dwi Warna, Banda Neira</p>
       </div>
     </section>
 
@@ -265,19 +263,19 @@
       </div>
 
       <h2 class="sr-only">About Serenade Banda Neira</h2>
-      <p class="manifesto__text" data-reveal-words="true">
-        Serenade is not just an address. It is a <em>pause.</em> Where divers come ashore from Lava Flow and sunset walkers descend from Fort Belgica, where pulled espresso and Banda nutmeg meet <em>slow talk.</em>
+      <p class="manifesto__text" data-words>
+        Serenade is not just an address. It is a <em>pause.</em> Where divers come ashore and sunset walkers descend from Fort Belgica, where espresso and Banda nutmeg meet <em>slow talk.</em>
       </p>
 
       <div class="manifesto__lower">
         <div class="manifesto__foot">
-          <p class="manifesto__note">
-            Most island spots shutter once dusk settles over Gunung Api. Serenade by Signature Banda Naira keeps the lights warm until 23:00 WIT: calm evening music, English-speaking staff, free parking, and comforting plates for solo travelers, dive crews, and families alike.
+          <p class="manifesto__note" data-reveal="up">
+            Most island spots shutter once dusk settles over Gunung Api. Serenade keeps the lights warm until 23:00 WIT: calm music, English-speaking staff, free parking, and comforting plates for solo travelers, dive crews, and families alike.
           </p>
-          <span class="label">Women-Owned · 4.4 / 5 Google Maps (37 Reviews) · Dine-in &amp; IG DM Delivery</span>
+          <span class="label" data-reveal="up">Women-Owned · 4.4 / 5 Google Maps (37 Reviews) · Dine-in &amp; IG DM Delivery</span>
         </div>
 
-        <div class="landmark-box">
+        <div class="landmark-box" data-reveal="up">
           <h3 class="landmark-heading label">Walking Distance from Banda Neira Landmarks</h3>
           <table class="landmark-table">
             <caption class="sr-only">Nearby Banda Neira landmarks within walking distance of Serenade</caption>
@@ -298,107 +296,91 @@
       </div>
     </section>
 
-    <!-- KINETIC MARQUEE (WITH PAUSE CONTROL PER R-39) -->
-    <section class="marquee" id="ticker-band" aria-label="Serenade Banda Neira signature offerings">
+    <!-- KINETIC MARQUEE (WITH PAUSE CONTROL) -->
+    <section class="marquee" id="ticker-band" aria-label="Espresso, Nutmeg Creamy, Kopi Neira, Prawn Spaghetti, Tuna Fried Rice, Cinnamon Tea, Matcha, Cheese Croquettes">
       <div class="marquee__controls">
         <span class="label">Evening Signatures</span>
-        <button
-          type="button"
-          id="marquee-toggle"
-          class="marquee__pause-btn"
-          aria-pressed="false"
-        >Pause Motion</button>
+        <button type="button" id="marquee-toggle" class="marquee__pause-btn" aria-pressed="false">Pause Motion</button>
       </div>
       <div class="marquee__viewport">
         <div class="marquee__track">
           <div class="marquee__row" aria-hidden="true">
-            <span class="marquee__item">Espresso<span class="marquee__sep">/</span></span>
-            <span class="marquee__item marquee__item--serif">Nutmeg Creamy<span class="marquee__sep">/</span></span>
-            <span class="marquee__item">Kopi Neira<span class="marquee__sep">/</span></span>
-            <span class="marquee__item marquee__item--serif">Prawn Spaghetti<span class="marquee__sep">/</span></span>
-            <span class="marquee__item">Tuna Fried Rice<span class="marquee__sep">/</span></span>
-            <span class="marquee__item marquee__item--serif">17:00 - 23:00 WIT<span class="marquee__sep">/</span></span>
+            <span class="marquee__item">Espresso<span class="marquee__star">✦</span></span>
+            <span class="marquee__item marquee__item--serif">nutmeg creamy<span class="marquee__star">✦</span></span>
+            <span class="marquee__item">Kopi Neira<span class="marquee__star">✦</span></span>
+            <span class="marquee__item marquee__item--serif">prawn spaghetti<span class="marquee__star">✦</span></span>
+            <span class="marquee__item">Tuna Rice<span class="marquee__star">✦</span></span>
+            <span class="marquee__item marquee__item--serif">cinnamon tea<span class="marquee__star">✦</span></span>
+            <span class="marquee__item">Matcha<span class="marquee__star">✦</span></span>
+            <span class="marquee__item marquee__item--serif">croquettes<span class="marquee__star">✦</span></span>
           </div>
           <div class="marquee__row" aria-hidden="true">
-            <span class="marquee__item">Espresso<span class="marquee__sep">/</span></span>
-            <span class="marquee__item marquee__item--serif">Nutmeg Creamy<span class="marquee__sep">/</span></span>
-            <span class="marquee__item">Kopi Neira<span class="marquee__sep">/</span></span>
-            <span class="marquee__item marquee__item--serif">Prawn Spaghetti<span class="marquee__sep">/</span></span>
-            <span class="marquee__item">Tuna Fried Rice<span class="marquee__sep">/</span></span>
-            <span class="marquee__item marquee__item--serif">17:00 - 23:00 WIT<span class="marquee__sep">/</span></span>
+            <span class="marquee__item">Espresso<span class="marquee__star">✦</span></span>
+            <span class="marquee__item marquee__item--serif">nutmeg creamy<span class="marquee__star">✦</span></span>
+            <span class="marquee__item">Kopi Neira<span class="marquee__star">✦</span></span>
+            <span class="marquee__item marquee__item--serif">prawn spaghetti<span class="marquee__star">✦</span></span>
+            <span class="marquee__item">Tuna Rice<span class="marquee__star">✦</span></span>
+            <span class="marquee__item marquee__item--serif">cinnamon tea<span class="marquee__star">✦</span></span>
+            <span class="marquee__item">Matcha<span class="marquee__star">✦</span></span>
+            <span class="marquee__item marquee__item--serif">croquettes<span class="marquee__star">✦</span></span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- (02) AN EVENING AT SERENADE (ADAPTED FROM KVART #DAN) -->
-    <section id="evening" class="day" data-phase="0" aria-labelledby="evening-heading">
+    <!-- (02) AN EVENING AT SERENADE: pinned horizontal scroll with color shifts (KVART #dan) -->
+    <section id="evening" class="day" data-day>
+      <h2 class="sr-only">An evening at Serenade, from 17:00 to 22:00 WIT</h2>
       <div class="day__head">
-        <span class="label" id="evening-heading">(02) / Evening at Serenade</span>
-        <div class="day__nav-controls">
-          <button type="button" id="chapter-prev" class="day__step-btn" aria-label="Previous evening chapter">Previous</button>
-          <button type="button" id="chapter-next" class="day__step-btn" aria-label="Next evening chapter">Next</button>
-        </div>
+        <span class="label">(02) / An Evening at Serenade</span>
+        <span class="label day__hint" aria-hidden="true">Keep scrolling →</span>
       </div>
 
-      <div id="chapter-panel" class="day__stage" role="tabpanel" aria-labelledby="chapter-tab-0">
-        <article class="day__panel" data-chapter="0">
-          <span class="day__time" aria-hidden="true">17</span>
-          <div class="day__copy">
+      <div class="day__track" data-day-track>
+        <article class="day__panel" data-day-panel>
+          <span class="day__time" aria-hidden="true" data-day-time>17</span>
+          <div class="day__copy" data-day-copy>
             <span class="label">01 / Dusk · 17:00 WIT</span>
-            <h2 class="day__title">Doors <em>open</em></h2>
-            <p class="day__text">
-              Dive boats return from Hatta and Ai islands. The espresso bar warms up as travelers rinse salt off their gear and order the first latte or chilled Nutmeg Float.
-            </p>
+            <h3 class="day__title">Doors <em>open</em></h3>
+            <p class="day__text">The sun drops behind Gunung Api and dive boats return from Hatta and Ai. The espresso bar warms up for the first latte or a chilled Nutmeg Float.</p>
           </div>
         </article>
 
-        <article class="day__panel" data-chapter="1" hidden>
-          <span class="day__time" aria-hidden="true">19</span>
-          <div class="day__copy">
+        <article class="day__panel" data-day-panel>
+          <span class="day__time" aria-hidden="true" data-day-time>19</span>
+          <div class="day__copy" data-day-copy>
             <span class="label">02 / Dinner · 19:00 WIT</span>
-            <h2 class="day__title">Bistro <em>table</em></h2>
-            <p class="day__text">
-              Prawn spaghetti aglio e olio, tuna fried rice, and chicken sambal matah leave the kitchen piping hot while dive crews and families trade island stories.
-            </p>
+            <h3 class="day__title">Bistro <em>table</em></h3>
+            <p class="day__text">Prawn spaghetti, tuna fried rice, and chicken sambal matah leave the kitchen hot while dive crews and families trade island stories.</p>
           </div>
         </article>
 
-        <article class="day__panel" data-chapter="2" hidden>
-          <span class="day__time" aria-hidden="true">21</span>
-          <div class="day__copy">
+        <article class="day__panel" data-day-panel>
+          <span class="day__time" aria-hidden="true" data-day-time>21</span>
+          <div class="day__copy" data-day-copy>
             <span class="label">03 / Island Night · 21:00 WIT</span>
-            <h2 class="day__title">Coffee &amp; <em>stories</em></h2>
-            <p class="day__text">
-              Dwi Warna grows quiet under the warm string lights and sea breeze. Kopi Neira, cinnamon tea, and cheese croquettes set the pace for planning tomorrow's boat route.
-            </p>
+            <h3 class="day__title">Coffee &amp; <em>stories</em></h3>
+            <p class="day__text">Dwi Warna grows quiet under string lights and sea breeze. Kopi Neira, cinnamon tea, and cheese croquettes set the pace for tomorrow's boat route.</p>
           </div>
         </article>
 
-        <article class="day__panel" data-chapter="3" hidden>
-          <span class="day__time" aria-hidden="true">22</span>
-          <div class="day__copy">
+        <article class="day__panel" data-day-panel>
+          <span class="day__time" aria-hidden="true" data-day-time>22</span>
+          <div class="day__copy" data-day-copy>
             <span class="label">04 / Last Call · 22:00 WIT</span>
-            <h2 class="day__title">Last <em>order</em></h2>
-            <p class="day__text">
-              Kitchen and bar last orders close at 22:00 WIT, while tables stay unhurried and open for lingering conversations until 23:00 WIT.
-            </p>
+            <h3 class="day__title">Last <em>order</em></h3>
+            <p class="day__text">Kitchen and bar take final orders at 22:00 WIT. Tables stay unhurried for lingering conversations until 23:00 WIT.</p>
           </div>
         </article>
       </div>
 
-      <div class="day__progress">
-        <div class="day__bar" aria-hidden="true"><span id="chapter-fill"></span></div>
-        <div class="day__tablist" role="tablist" aria-label="Serenade evening timeline chapters">
-          <button type="button" role="tab" id="chapter-tab-0" class="chapter-tab" aria-selected="true" aria-controls="chapter-panel" data-chapter-idx="0">17h</button>
-          <button type="button" role="tab" id="chapter-tab-1" class="chapter-tab" aria-selected="false" aria-controls="chapter-panel" data-chapter-idx="1" tabindex="-1">19h</button>
-          <button type="button" role="tab" id="chapter-tab-2" class="chapter-tab" aria-selected="false" aria-controls="chapter-panel" data-chapter-idx="2" tabindex="-1">21h</button>
-          <button type="button" role="tab" id="chapter-tab-3" class="chapter-tab" aria-selected="false" aria-controls="chapter-panel" data-chapter-idx="3" tabindex="-1">22h</button>
-        </div>
+      <div class="day__progress" aria-hidden="true">
+        <div class="day__bar"><span data-day-fill></span></div>
+        <ol><li>17h</li><li>19h</li><li>21h</li><li>22h</li></ol>
       </div>
     </section>
 
-    <!-- (03) MENU (ADAPTED FROM KVART #MENI) -->
+<!-- (03) MENU (ADAPTED FROM KVART #MENI) -->
     <section id="menu" class="section menu">
       <div class="section__head">
         <span class="label">(03)</span>
@@ -408,13 +390,13 @@
       <div class="menu__grid">
         <div class="menu__main">
           <div class="menu__top">
-            <h2 class="menu__title">What are we <em>pouring</em><br>tonight?</h2>
-            <p class="menu__lead">
+            <h2 class="menu__title" data-reveal="lines">What are we <em>pouring</em><br>tonight?</h2>
+            <p class="menu__lead" data-reveal="up">
               Machine-pulled espresso, signature Banda nutmeg creations, and hot bistro plates at island-friendly prices around IDR 20,000 to 25,000. Daily availability is posted on @official.serenade.
             </p>
           </div>
 
-          <div class="menu__controls">
+          <div class="menu__controls" data-reveal="up">
             <div class="menu__tabs menu-tabs" role="tablist" aria-label="Serenade menu categories">
               <button type="button" role="tab" id="tab-all" class="menu__tab" aria-selected="true" aria-controls="menu-panel" data-category="all">
                 <span>All</span><sup>13</sup>
@@ -437,9 +419,9 @@
           </div>
 
           <div id="menu-panel" role="tabpanel" aria-labelledby="tab-all">
-            <ul id="menu-list" class="menu__list">
+            <ul id="menu-list" class="menu__list" data-menu-list>
               <!-- COFFEE -->
-              <li class="menu__row menu-row" data-cat="coffee" data-keywords="caffe latte espresso milk coffee hot iced">
+              <li class="menu__row menu-row" data-menu-row data-cat="coffee" data-keywords="caffe latte espresso milk coffee hot iced">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Caffe Latte</h3>
                   <p class="menu__note">Machine-pulled espresso folded with silky steamed milk, served hot or iced.</p>
@@ -448,7 +430,7 @@
                 <span class="menu__price">IDR 20,000</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="coffee" data-keywords="butterscotch coffee espresso sweet caramel latte">
+              <li class="menu__row menu-row" data-menu-row data-cat="coffee" data-keywords="butterscotch coffee espresso sweet caramel latte">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Butterscotch Coffee</h3>
                   <p class="menu__note">House espresso balanced with rich toasted butterscotch notes for an easy evening sip.</p>
@@ -457,7 +439,7 @@
                 <span class="menu__price">IDR 20K - 25K</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="coffee" data-keywords="kopi neira signature house coffee banda espresso">
+              <li class="menu__row menu-row" data-menu-row data-cat="coffee" data-keywords="kopi neira signature house coffee banda espresso">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Kopi Neira</h3>
                   <p class="menu__note">Serenade's signature island coffee house blend poured fresh after sunset.</p>
@@ -466,7 +448,7 @@
                 <span class="menu__price">IDR 20K - 25K</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="coffee" data-keywords="espresso americano black coffee hot iced">
+              <li class="menu__row menu-row" data-menu-row data-cat="coffee" data-keywords="espresso americano black coffee hot iced">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Espresso &amp; Black Coffee</h3>
                   <p class="menu__note">Clean machine-pulled espresso or Americano, served hot or chilled over ice.</p>
@@ -476,7 +458,7 @@
               </li>
 
               <!-- NUTMEG & TEA -->
-              <li class="menu__row menu-row" data-cat="nutmeg" data-keywords="nutmeg creamy pala signature banda spice drink">
+              <li class="menu__row menu-row" data-menu-row data-cat="nutmeg" data-keywords="nutmeg creamy pala signature banda spice drink">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Nutmeg Creamy</h3>
                   <p class="menu__note">Signature Banda Neira nutmeg drink crafted into a smooth, aromatic creamy pour.</p>
@@ -485,7 +467,7 @@
                 <span class="menu__price">IDR 20K - 25K</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="nutmeg" data-keywords="nutmeg float pala iced signature banda spice drink">
+              <li class="menu__row menu-row" data-menu-row data-cat="nutmeg" data-keywords="nutmeg float pala iced signature banda spice drink">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Nutmeg Float</h3>
                   <p class="menu__note">Chilled island-spiced nutmeg refresher finished with a cool, creamy float.</p>
@@ -494,7 +476,7 @@
                 <span class="menu__price">IDR 20K - 25K</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="nutmeg" data-keywords="matcha green tea latte non-coffee hot iced">
+              <li class="menu__row menu-row" data-menu-row data-cat="nutmeg" data-keywords="matcha green tea latte non-coffee hot iced">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Matcha</h3>
                   <p class="menu__note">Earthy green tea latte whisked smooth for non-coffee drinkers, hot or iced.</p>
@@ -503,7 +485,7 @@
                 <span class="menu__price">IDR 20K - 25K</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="nutmeg" data-keywords="cinnamon tea spice warm herbal non-coffee">
+              <li class="menu__row menu-row" data-menu-row data-cat="nutmeg" data-keywords="cinnamon tea spice warm herbal non-coffee">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Cinnamon Tea</h3>
                   <p class="menu__note">Fragrant Maluku cinnamon tea brewed warm for slow sea-breeze evenings.</p>
@@ -513,7 +495,7 @@
               </li>
 
               <!-- BISTRO & BITES -->
-              <li class="menu__row menu-row" data-cat="bistro" data-keywords="spaghetti aglio e olio prawns shrimp pasta dinner bistro">
+              <li class="menu__row menu-row" data-menu-row data-cat="bistro" data-keywords="spaghetti aglio e olio prawns shrimp pasta dinner bistro">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Spaghetti Aglio e Olio (Prawns)</h3>
                   <p class="menu__note">Garlic, chili, and olive oil spaghetti tossed with fresh Banda Sea prawns.</p>
@@ -522,7 +504,7 @@
                 <span class="menu__price">IDR 25,000</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="bistro" data-keywords="nasi goreng tuna fried rice seafood dinner bistro">
+              <li class="menu__row menu-row" data-menu-row data-cat="bistro" data-keywords="nasi goreng tuna fried rice seafood dinner bistro">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Tuna Fried Rice (Nasi Goreng Tuna)</h3>
                   <p class="menu__note">Wok-fired island fried rice loaded with savory local Banda tuna.</p>
@@ -531,7 +513,7 @@
                 <span class="menu__price">IDR 25,000</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="bistro" data-keywords="chicken sambal matah ayam rice dinner bistro">
+              <li class="menu__row menu-row" data-menu-row data-cat="bistro" data-keywords="chicken sambal matah ayam rice dinner bistro">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Chicken Sambal Matah</h3>
                   <p class="menu__note">Crisp fried chicken topped with bright shallot, lemongrass, and chili sambal matah.</p>
@@ -540,7 +522,7 @@
                 <span class="menu__price">IDR 25,000</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="bistro" data-keywords="spicy sambal fried chicken ayam goreng pedas dinner bistro">
+              <li class="menu__row menu-row" data-menu-row data-cat="bistro" data-keywords="spicy sambal fried chicken ayam goreng pedas dinner bistro">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Spicy Sambal Fried Chicken</h3>
                   <p class="menu__note">Golden fried chicken served hot with fresh house spicy red sambal.</p>
@@ -549,7 +531,7 @@
                 <span class="menu__price">IDR 25,000</span>
               </li>
 
-              <li class="menu__row menu-row" data-cat="bistro" data-keywords="cheese ball croquettes kroket bola keju snack bites share">
+              <li class="menu__row menu-row" data-menu-row data-cat="bistro" data-keywords="cheese ball croquettes kroket bola keju snack bites share">
                 <div class="menu__row-main">
                   <h3 class="menu__name">Cheese Ball Croquettes (Kroket Bola Keju)</h3>
                   <p class="menu__note">Crisp golden croquettes with a warm melted cheese center, made for sharing.</p>
@@ -586,43 +568,44 @@
       </div>
     </section>
 
-    <!-- (04) COMMUNITY & @OFFICIAL.SERENADE (ADAPTED FROM KVART #ZAJEDNICA) -->
-    <section id="instagram" class="section statement">
+        <!-- (04) STATEMENT: sticky, difference blend, char reveal while the cup flies across (KVART #zajednica) -->
+    <section class="statement" id="community" data-statement>
+      <div class="statement__sticky">
+        <span class="label statement__label">(04) / Community</span>
+        <h2 class="statement__text" data-statement-text><span>On this island,</span> <span><em>everyone</em> meets.</span></h2>
+        <p class="statement__sub">Drop in after a dive or stay until last order. There is always a seat at your table.</p>
+      </div>
+    </section>
+
+    <!-- (05) @OFFICIAL.SERENADE -->
+    <section id="instagram" class="section community">
       <div class="section__head">
-        <span class="label">(04)</span>
-        <span class="label">Community &amp; @official.serenade</span>
+        <span class="label">(05)</span>
+        <span class="label">@official.serenade</span>
       </div>
 
-      <div class="statement__hero">
-        <h2 class="statement__text">
-          <span>On this island,</span>
-          <span><em>everyone</em> meets.</span>
-        </h2>
-        <p class="statement__sub">
-          Daily kitchen specials, island weather updates, and delivery requests happen live on our official Instagram. Follow @official.serenade before walking over from the pier.
-        </p>
-        <a
-          href="https://www.instagram.com/official.serenade/"
-          target="_blank"
-          rel="noopener noreferrer me"
-          class="link"
-        >Open Instagram @official.serenade <span aria-hidden="true">↗</span></a>
+      <div class="community__head">
+        <h2 class="community__title" data-reveal="lines">Follow the <em>island table.</em></h2>
+        <div class="community__aside" data-reveal="up">
+          <p class="community__sub">Daily kitchen specials, island weather updates, and delivery requests happen live on our official Instagram. Check @official.serenade before walking over from the pier.</p>
+          <a href="https://www.instagram.com/official.serenade/" target="_blank" rel="noopener noreferrer me" class="link" data-cursor="Follow">Open Instagram @official.serenade <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
 
       <div class="ig-frames" aria-label="Official Serenade Instagram real photo slots">
-        <figure class="photo-slot">
+        <figure class="photo-slot" data-reveal="up">
           <div class="slot-placeholder" role="img" aria-label="Real photo slot 01: espresso drinks and nutmeg signatures from @official.serenade">
             <span class="slot-tag label">[REAL PHOTO SLOT 01]</span>
             <span class="slot-caption">Real espresso &amp; Nutmeg Creamy pour from @official.serenade</span>
           </div>
         </figure>
-        <figure class="photo-slot">
+        <figure class="photo-slot" data-reveal="up">
           <div class="slot-placeholder" role="img" aria-label="Real photo slot 02: prawn spaghetti, tuna fried rice, and bistro dinner plates">
             <span class="slot-tag label">[REAL PHOTO SLOT 02]</span>
             <span class="slot-caption">Real prawn spaghetti, tuna fried rice &amp; sambal matah plates</span>
           </div>
         </figure>
-        <figure class="photo-slot">
+        <figure class="photo-slot" data-reveal="up">
           <div class="slot-placeholder" role="img" aria-label="Real photo slot 03: evening storefront and warm lighting in Dwi Warna, Banda Neira">
             <span class="slot-tag label">[REAL PHOTO SLOT 03]</span>
             <span class="slot-caption">Real evening storefront &amp; terrace in Dwi Warna, Banda Neira</span>
@@ -631,22 +614,22 @@
       </div>
     </section>
 
-    <!-- (05) TRAVELER FAQ (SEO DISAMBIGUATION) -->
+<!-- (06) TRAVELER FAQ (SEO DISAMBIGUATION) -->
     <section id="faq" class="section faq-section">
       <div class="section__head">
-        <span class="label">(05)</span>
+        <span class="label">(07)</span>
         <span class="label">Traveler FAQ</span>
       </div>
 
       <div class="faq-layout">
         <div class="faq-intro">
-          <h2 class="faq-title">Good to know before visiting <em>Serenade.</em></h2>
-          <p class="faq-lead">
+          <h2 class="faq-title" data-reveal="lines">Good to know before visiting <em>Serenade.</em></h2>
+          <p class="faq-lead" data-reveal="up">
             Quick answers on WIT opening hours, walking directions from the harbor, English-friendly service, and our official @official.serenade profile.
           </p>
         </div>
 
-        <div class="faq-list">
+        <div class="faq-list" data-reveal="up">
           <details class="faq-item" open>
             <summary>Is there a cafe in Banda Neira open at night?</summary>
             <p>Yes. Serenade Food &amp; Beverage (Serenade by Signature Banda Naira) opens daily from 17:00 to 23:00 WIT, with kitchen last order at 22:00 WIT.</p>
@@ -667,21 +650,21 @@
       </div>
     </section>
 
-    <!-- (06) VISIT & RESERVATIONS (ADAPTED FROM KVART #SVRATI) -->
+    <!-- (07) VISIT & RESERVATIONS (ADAPTED FROM KVART #SVRATI) -->
     <section id="visit" class="section visit">
       <div class="section__head">
-        <span class="label">(06)</span>
+        <span class="label">(07)</span>
         <span class="label">Visit &amp; Reservations</span>
       </div>
 
       <div id="visit-head" class="visit__head">
-        <h2 class="visit__title">Drop by<br><em>tonight.</em></h2>
+        <h2 class="visit__title" data-reveal="lines">Drop by<br><em>tonight.</em></h2>
         <a
           class="visit__cta"
           href="https://maps.app.goo.gl/oyog4bDFib3JzWfm7"
           target="_blank"
           rel="noopener noreferrer"
-          data-magnetic="true"
+          data-magnetic="true" data-cursor="Map"
         >
           <span>Open Maps</span>
           <span class="visit__cta-arrow" aria-hidden="true">↗</span>
@@ -690,7 +673,7 @@
 
       <div class="visit__layout">
         <div class="visit__columns">
-          <div class="visit__col">
+          <div class="visit__col" data-reveal="up">
             <span class="label">Island Address</span>
             <p>RT.02, Dwi Warna, Kec. Banda, Maluku 97593 (5 - 10 min walk from Banda Neira Harbor &amp; Fort Belgica; free parking on site).</p>
             <a
@@ -701,7 +684,7 @@
             >Open Google Maps <span aria-hidden="true">↗</span></a>
           </div>
 
-          <div class="visit__col">
+          <div class="visit__col" data-reveal="up">
             <span class="label">Opening Hours (WIT)</span>
             <dl class="visit__hours">
               <div>
@@ -719,7 +702,7 @@
             </dl>
           </div>
 
-          <div class="visit__col">
+          <div class="visit__col" data-reveal="up">
             <span class="label">WhatsApp &amp; Instagram</span>
             <p>Official @official.serenade contacts: +62 821-9968-7709 / 0821-8993-707. English-speaking staff · Dine-in &amp; IG DM delivery.</p>
             <div class="visit__link-group">
@@ -739,7 +722,7 @@
           </div>
         </div>
 
-        <div class="inquiry-panel">
+        <div class="inquiry-panel" data-reveal="up">
           <h3 class="inquiry-title">Draft a Table or Dive Group Inquiry</h3>
           <p class="inquiry-desc">
             Visiting with a dive crew, friends, or family? Build a ready-to-send note for official WhatsApp or @official.serenade Instagram DM before kitchen last order at 22:00 WIT.
@@ -798,28 +781,32 @@
     </section>
   </main>
 
-  <footer class="footer">
+  <footer class="footer" data-footer>
     <div class="footer__top">
-      <p class="footer__line">See you tonight<br>at <em>Serenade.</em></p>
+      <p class="footer__line" data-reveal="lines">See you tonight<br>at <em>Serenade.</em></p>
       <div class="footer__links">
         <a href="#home" class="link">Back to top <span aria-hidden="true">↑</span></a>
-        <a href="https://www.instagram.com/official.serenade/" target="_blank" rel="noopener noreferrer me" class="link">Instagram <span aria-hidden="true">↗</span></a>
-        <a href="https://maps.app.goo.gl/oyog4bDFib3JzWfm7" target="_blank" rel="noopener noreferrer" class="link">Google Maps <span aria-hidden="true">↗</span></a>
-        <a href="https://wa.me/6282199687709" target="_blank" rel="noopener noreferrer" class="link">WhatsApp <span aria-hidden="true">↗</span></a>
+        <a href="https://www.instagram.com/official.serenade/" target="_blank" rel="noopener noreferrer me" class="link" data-cursor="Follow">Instagram <span aria-hidden="true">↗</span></a>
+        <a href="https://maps.app.goo.gl/oyog4bDFib3JzWfm7" target="_blank" rel="noopener noreferrer" class="link" data-cursor="Map">Google Maps <span aria-hidden="true">↗</span></a>
+        <a href="https://wa.me/6282199687709" target="_blank" rel="noopener noreferrer" class="link" data-cursor="Chat">WhatsApp <span aria-hidden="true">↗</span></a>
       </div>
     </div>
 
     <div class="footer__logo-wrap" aria-hidden="true">
-      <span class="footer__wordmark">SERENADE</span>
+      <p class="footer__wordmark"><span class="mask"><span class="mask__in" data-footer-letter>S</span></span><span class="mask"><span class="mask__in" data-footer-letter>E</span></span><span class="mask"><span class="mask__in" data-footer-letter>R</span></span><span class="mask"><span class="mask__in" data-footer-letter>E</span></span><span class="mask"><span class="mask__in" data-footer-letter>N</span></span><span class="mask"><span class="mask__in" data-footer-letter>A</span></span><span class="mask"><span class="mask__in" data-footer-letter>D</span></span><span class="mask"><span class="mask__in" data-footer-letter>E</span></span></p>
     </div>
 
     <div class="footer__meta label">
       <span>Serenade Food &amp; Beverage 2026</span>
       <span>RT.02 Dwi Warna, Banda Neira, Maluku</span>
       <span>Open Daily 17:00 - 23:00 WIT</span>
+      <span>Made on the island, with too much nutmeg</span>
     </div>
   </footer>
 
+  <div class="vignette" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
+  <div class="cursor-ring" aria-hidden="true"><span></span></div>
+  <div class="cursor-dot" aria-hidden="true"></div>
 </body>
 </html>
