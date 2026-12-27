@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" width="760" height="560" role="img" aria-labelledby="heroArtTitle heroArtDesc">
+  <title id="heroArtTitle">Senja di Kepulauan Banda Neira dan Secangkir Espresso Serenade</title>
+  <desc id="heroArtDesc">Ilustrasi editorial bernuansa kopi sangrai gelap menampilkan siluet Gunung Api Banda saat senja, permukaan Laut Banda, perahu pelabuhan, cangkir espresso crema, dan motif buah pala Maluku.</desc>
+
+  <defs>
+    <linearGradient id="duskSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#120C09" />
+      <stop offset="56%" stop-color="#271810" />
+      <stop offset="100%" stop-color="#8A4824" />
+    </linearGradient>
+    <linearGradient id="bandaSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A120E" />
+      <stop offset="100%" stop-color="#0D0907" />
+    </linearGradient>
+    <radialGradient id="sunsetEmber" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E6A566" stop-opacity="0.92" />
+      <stop offset="55%" stop-color="#C97B3E" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#C97B3E" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Outer dark espresso frame -->
+  <rect x="0" y="0" width="760" height="560" rx="4" fill="#16100C" />
+  <rect x="18" y="18" width="724" height="524" rx="2" fill="url(#duskSky)" stroke="#8E7D6C" stroke-width="1" />
+
+  <!-- Subtle evening ember sun -->
+  <circle cx="534" cy="182" r="96" fill="url(#sunsetEmber)" />
+  <circle cx="534" cy="182" r="30" fill="#EADCC7" opacity="0.92" />
+
+  <!-- Distant Lonthoir horizon ridge -->
+  <path d="M 18 312 Q 124 278 228 298 T 440 294 T 742 308 L 742 332 L 18 332 Z" fill="#1B120D" opacity="0.82" />
+
+  <!-- Gunung Api Banda volcanic silhouette -->
+  <path d="M 86 334 L 236 164 Q 254 144 272 164 L 424 334 Z" fill="#0D0907" />
+  <path d="M 254 152 L 314 334 L 424 334 L 272 164 Q 260 152 254 152 Z" fill="#231610" />
+
+  <!-- Banda Sea surface -->
+  <rect x="18" y="332" width="724" height="210" fill="url(#bandaSea)" />
+  <line x1="18" y1="332" x2="742" y2="332" stroke="#D89A5B" stroke-width="1.4" opacity="0.72" />
+
+  <!-- Water reflections -->
+  <line x1="484" y1="352" x2="584" y2="352" stroke="#EADCC7" stroke-width="1.8" opacity="0.58" />
+  <line x1="504" y1="368" x2="564" y2="368" stroke="#D89A5B" stroke-width="1.4" opacity="0.5" />
+  <line x1="118" y1="372" x2="246" y2="372" stroke="#C3B29B" stroke-width="1" opacity="0.24" />
+
+  <!-- Harbor boat silhouette -->
+  <path d="M 144 340 L 222 340 L 208 353 L 156 353 Z" fill="#0A0705" />
+  <line x1="184" y1="304" x2="184" y2="340" stroke="#EADCC7" stroke-width="1.5" opacity="0.7" />
+  <path d="M 184 307 L 214 336 L 184 336 Z" fill="#EADCC7" opacity="0.82" />
+
+  <!-- Bistro foreground ledger plate -->
+  <rect x="40" y="394" width="680" height="126" rx="2" fill="#0D0907" stroke="#8E7D6C" stroke-width="1" />
+
+  <!-- Espresso cup & crema (left) -->
+  <ellipse cx="138" cy="488" rx="54" ry="9" fill="#2A1B12" />
+  <path d="M 98 434 L 178 434 L 169 479 Q 165 489 138 489 Q 111 489 107 479 Z" fill="#EADCC7" />
+  <path d="M 176 442 C 196 442 196 471 172 471" fill="none" stroke="#EADCC7" stroke-width="4.5" stroke-linecap="round" />
+  <ellipse cx="138" cy="434" rx="40" ry="5.5" fill="#472816" />
+  <ellipse cx="138" cy="434" rx="28" ry="3" fill="#D89A5B" opacity="0.75" />
+  <path d="M 124 418 Q 119 406 128 395" fill="none" stroke="#D89A5B" stroke-width="1.8" stroke-linecap="round" opacity="0.82" />
+  <path d="M 144 416 Q 139 404 148 392" fill="none" stroke="#EADCC7" stroke-width="1.6" stroke-linecap="round" opacity="0.62" />
+
+  <!-- Nutmeg & mace botanical mark (right) -->
+  <g transform="translate(612, 456)">
+    <path d="M -26 -20 Q 0 -36 26 -16 Q 12 12 -26 -20 Z" fill="#2F4A3C" />
+    <circle cx="8" cy="4" r="20" fill="#B55427" />
+    <circle cx="8" cy="4" r="12" fill="#2E1910" />
+    <path d="M -2 0 Q 8 -7 18 0 M -1 8 Q 8 14 17 7" fill="none" stroke="#D89A5B" stroke-width="2.2" stroke-linecap="round" />
+  </g>
+
+  <!-- Editorial coordinate & cafe plate caption -->
+  <text x="228" y="444" fill="#D89A5B" font-family="monospace" font-size="12" letter-spacing="2">4°31'S 129°54'E · KEPULAUAN BANDA</text>
+  <text x="228" y="476" fill="#EADCC7" font-family="Georgia, serif" font-style="italic" font-size="25">Senja, Espresso, &amp; Obrolan Malam</text>
+  <text x="228" y="501" fill="#C3B29B" font-family="monospace" font-size="11.5" letter-spacing="1.2">SERENADE FOOD &amp; BEVERAGE · @OFFICIAL.SERENADE</text>
+</svg>

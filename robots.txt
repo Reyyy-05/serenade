@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# TODO: Ganti URL domain resmi sebelum mengunggah ke produksi
+# Sitemap: https://DOMAIN-RESMI-ANDA.com/sitemap.xml
